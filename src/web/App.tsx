@@ -33,7 +33,7 @@ export default function App() {
     <div className="min-h-screen font-sans">
       {/* ---------- هدر شیشه‌ای ---------- */}
       <header className="sticky top-4 z-50 mx-auto w-[min(1180px,calc(100%-2rem))]">
-        <div className="glass flex flex-wrap items-center gap-4 px-6 py-4">
+        <div className="glass-header flex flex-wrap items-center gap-4 px-6 py-4">
           <a href="#top" className="flex items-center gap-3">
             <span
               aria-hidden
