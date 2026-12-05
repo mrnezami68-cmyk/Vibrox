@@ -1,6 +1,6 @@
 # میز کار اشتراکی (VIBroz)
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/mrnezami68-cmyk/VIBroz-)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/mrnezami68-cmyk/Vibrox)
 
 یک فضای کار مشترک دونفره برای ساختن ایده‌ها کنار هم — به‌جای پراکنده‌شدن حرف‌ها در
 چت‌های جداگانه. مرکز محصول **بوم ایده‌ها** است: کارت‌هایی که با خط به هم وصل
