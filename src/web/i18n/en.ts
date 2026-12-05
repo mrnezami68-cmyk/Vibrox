@@ -23,20 +23,20 @@ export const en = {
   features: {
     title: 'What will be built here?',
     items: [
-      { icon: '🔗', title: 'Idea canvas', desc: 'Cards connected by lines; the canvas is the heart of the product.' },
-      { icon: '💬', title: 'Per-project chat', desc: 'A separate chat for every project so nothing gets lost.' },
-      { icon: '🗂️', title: 'Project dossier', desc: 'Each project owns its canvas, chat and tags, and can be archived.' },
+      { icon: 'canvas', title: 'Idea canvas', desc: 'Cards connected by lines; the canvas is the heart of the product.' },
+      { icon: 'chat', title: 'Per-project chat', desc: 'A separate chat for every project so nothing gets lost.' },
+      { icon: 'dossier', title: 'Project dossier', desc: 'Each project owns its canvas, chat and tags, and can be archived.' },
     ],
   },
   design: {
     title: 'Minimal design, generous spacing',
     paletteTitle: 'Color palettes',
-    paletteDesc: 'Full dark and light palettes via CSS variables — soft violet and cyan on a calm background.',
+    paletteDesc: 'The VIBE Coding neon identity: violet, cyan and pink on a deep dark background, with a matching light palette.',
     fontsTitle: 'Standard fonts',
     fontsDesc: 'Vazirmatn (Persian) and Inter (English) from Google Fonts, bundled locally; Yekan is supported first in the font stack.',
     sampleFa: 'فونت وزیرمتن — میز کار اشتراکی دونفره',
     sampleEn: 'Inter — Vibe Coding, built together',
-    swatches: ['Vibe violet', 'Cyan', 'Main text', 'Muted text'],
+    swatches: ['Neon violet', 'Cyan', 'Neon pink', 'Complementary blue', 'Main text', 'Muted text'],
   },
   scroll: {
     title: 'Silky scroll',
@@ -52,6 +52,29 @@ export const en = {
       'Persian i18n infrastructure (English as base)',
       'Cloudflare config compatible with the deploy button',
     ],
+  },
+  errors: {
+    backHome: 'Back to Home',
+    support: 'Support & report an issue',
+    supportUrl: 'https://github.com/mrnezami68-cmyk/Vibrox/issues',
+    '403': {
+      kicker: 'ACCESS DENIED',
+      title: 'Access denied',
+      desc: 'The digital guardian of this gate will not let you through. You do not have permission to access this area — sign in, or contact support if you think this is a mistake.',
+      alt: 'Robot guardian in front of a glowing security portal',
+    },
+    '404': {
+      kicker: 'LOST IN CODE',
+      title: 'Lost in code space',
+      desc: 'The page you are looking for could not be found in this digital galaxy. It may have moved or been removed. Head home or message support.',
+      alt: 'A lone astronaut among planets and floating code fragments',
+    },
+    '500': {
+      kicker: 'SYSTEM FAILURE',
+      title: 'System failure',
+      desc: 'Something went wrong on our servers and the core is damaged. Our team is repairing it — try again in a moment or report it to support.',
+      alt: 'A damaged server core leaking neon energy',
+    },
   },
   footer: {
     aboutTitle: 'About',
