@@ -1,0 +1,45 @@
+{
+  // پیکربندی Cloudflare — سازگار با دکمه Deploy to Cloudflare:
+  // دکمه این فایل را می‌خواند، منابع زیر را در حساب کاربر می‌سازد و شناسه‌ها
+  // (مثل database_id) را در کپی مخزن جایگزین می‌کند؛ پس نام‌های پیش‌فرض باید
+  // در مخزن وجود داشته باشند و database_id فعلاً placeholder است.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "shared-canvas",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-01-01",
+
+  // سرو فایل‌های فرانت (خروجی Vite) توسط همین Worker
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
+    "not_found_handling": "single-page-application"
+  },
+
+  // دیتابیس اصلی — در گام ۲ با مهاجرت خودکار راه‌اندازی می‌شود.
+  // هیچ secret واقعی در این فایل نیست؛ کلید امضا در اولین اجرا داخل D1 تولید می‌شود.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "shared-canvas-db",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+
+  // یک Durable Object به‌ازای هر پروژه (ProjectRoom) — منطق زنده در گام ۶.
+  // کلاس باید از نوع SQLite باشد و از اولین استقرار با new_sqlite_classes ساخته شود.
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "PROJECT_ROOM",
+        "class_name": "ProjectRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["ProjectRoom"]
+    }
+  ]
+}
