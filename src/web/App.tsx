@@ -482,7 +482,7 @@ export default function App() {
   // گارد مسیر: هدایت بر اساس وضعیت نشست
   useEffect(() => {
     if (auth.loading) return;
-    const isPublic = segments[0] === 'invite' || segments[0] === 'reset-password' || path === '/403' || path === '/500';
+    const isPublic = segments[0] === 'invite' || segments[0] === 'reset-password' || path === '/403' || path === '/404' || path === '/500';
     if (isPublic) return;
     if (auth.setupNeeded && !auth.user) {
       if (path !== '/setup') window.location.replace('/setup');
@@ -513,6 +513,8 @@ export default function App() {
     content = <ErrorSection code="403" />;
   } else if (path === '/500') {
     content = <ErrorSection code="500" />;
+  } else if (path === '/404') {
+    content = <ErrorSection code="404" />;
   } else if (auth.loading) {
     content = <Splash />;
   } else if (auth.setupNeeded && !auth.user) {
