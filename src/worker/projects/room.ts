@@ -12,6 +12,12 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 import type { Env } from '../types';
+import { upsertCanvas } from '../db/access';
+
+/** همان سقف سند خام canvas.ts — دفاع در لایهٔ DO. */
+const MAX_CANVAS_BYTES = 512 * 1024;
+/** سند بزرگ‌تر از این فقط «پینگ» می‌گیرد؛ گیرنده خودش GET می‌کند. */
+const CANVAS_BROADCAST_FULL_MAX = 256 * 1024;
 
 export interface RoomUser {
   userId: string;
@@ -71,6 +77,15 @@ function readMeta(ws: WebSocket): RoomUser | null {
 }
 
 export class ProjectRoom extends DurableObject<Env> {
+  /**
+   * گام ۶ — نوشتن بوم ترتیبی می‌شود: زنجیرهٔ promise داخل DO جلوی درهم‌تنیدگی
+   * دو PUT هم‌زمان (در نقاط await) را می‌گیرد تا ترتیب upsert = ترتیب broadcast
+   * بماند و کلاینت‌ها از D1 عقب نیفتند.
+   */
+  private canvasWriteChain: Promise<unknown> = Promise.resolve();
+  /** آخرین updatedAt صادرشده برای بوم — افزایش تک‌میلی‌ثانیه‌ای حتی در یک میلی‌ثانیه. */
+  private canvasLastTs = '';
+
   /** فهرست یکتای کاربران متصل (حضور) از روی سوکت‌های زنده. */
   private presenceUsers(exclude?: WebSocket): RoomUser[] {
     const seen = new Map<string, RoomUser>();
@@ -107,8 +122,64 @@ export class ProjectRoom extends DurableObject<Env> {
     }
   }
 
+  /** افزایش سخت‌گیرانهٔ updatedAt (حتی چند نوشته در یک میلی‌ثانیه) تا مقایسهٔ
+   * `>` سمت کلاینت همیشه معنادار بماند. */
+  private nextCanvasTs(): string {
+    let iso = new Date().toISOString();
+    if (iso <= this.canvasLastTs) iso = new Date(Date.parse(this.canvasLastTs) + 1).toISOString();
+    this.canvasLastTs = iso;
+    return iso;
+  }
+
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
+
+    // گام ۶ — مسیر نوشتن بوم: REST (با اعتبارسنجی Zod) اینجا را صدا می‌زند؛
+    // DO ترتیبی upsert می‌کند و رویداد را به همهٔ اتاق (خودِ فرستنده هم)
+    // می‌پخشاند؛ قاعدهٔ اعمال سمت کلاینت جلوی echo را می‌گیرد.
+    if (request.method === 'POST' && url.pathname === '/canvas') {
+      let body: { doc?: unknown; projectId?: unknown; userId?: unknown; userName?: unknown };
+      try {
+        body = (await request.json()) as typeof body;
+      } catch {
+        return Response.json({ ok: false, error: 'validation' }, { status: 400 });
+      }
+      if (
+        !body ||
+        typeof body.doc !== 'object' ||
+        body.doc === null ||
+        typeof body.projectId !== 'string' ||
+        typeof body.userId !== 'string'
+      ) {
+        return Response.json({ ok: false, error: 'validation' }, { status: 400 });
+      }
+      const docStr = JSON.stringify(body.doc);
+      if (docStr.length > MAX_CANVAS_BYTES) {
+        return Response.json({ ok: false, error: 'canvas_too_large' }, { status: 413 });
+      }
+      const run = this.canvasWriteChain.then(async (): Promise<Response> => {
+        const updatedAt = this.nextCanvasTs();
+        await upsertCanvas(this.env.DB, {
+          project_id: body.projectId as string,
+          doc: docStr,
+          updated_at: updatedAt,
+          updated_by: body.userId as string,
+        });
+        const actor = { userId: body.userId as string, name: typeof body.userName === 'string' ? body.userName : '' };
+        const canvas = { doc: body.doc, updatedAt, updatedBy: body.userId as string };
+        if (docStr.length <= CANVAS_BROADCAST_FULL_MAX) {
+          this.broadcast({ type: 'canvas_updated', canvas, actor });
+        } else {
+          this.broadcast({ type: 'canvas_changed', updatedAt, actor });
+        }
+        return Response.json({ ok: true, canvas });
+      });
+      this.canvasWriteChain = run.then(
+        () => undefined,
+        () => undefined,
+      );
+      return run;
+    }
 
     // Worker (پس از ثبت/حذف موفق در D1) رویداد را برای پخش می‌فرستد.
     if (request.method === 'POST' && url.pathname === '/broadcast') {

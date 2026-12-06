@@ -377,5 +377,11 @@ export const en = {
     backToProject: 'Back to project',
     hint: 'Drag from a card edge to connect; double-click empty space adds a card.',
     updatedAt: 'Last saved',
+    export: 'Export',
+    exporting: 'Preparing…',
+    exportPng: 'PNG — image',
+    exportPdf: 'PDF — document',
+    exportError: 'Export failed',
+    exportEmpty: 'Create a card first',
   },
 } as const;

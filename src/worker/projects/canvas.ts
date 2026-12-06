@@ -1,11 +1,12 @@
 /**
  * بوم ایده‌ها (گام ۵) — ذخیره‌سازی سند JSON هر پروژه در جدول canvases.
- * فقط ذخیره/خواندن؛ همگام‌سازی زنده در گام ۶ روی همین API می‌آید.
+ * گام ۶: نوشتن از داخل ProjectRoom می‌رود (ترتیب‌دهی + پخش زنده)؛ قرارداد
+ * بیرونی GET/PUT و اعتبارسنجی Zod دقیقاً همان‌اند.
  */
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { AppEnv } from '../types';
-import { getCanvasRow, upsertCanvas } from '../db/access';
+import { getCanvasRow } from '../db/access';
 import { apiError, requireAuth } from '../auth/middleware';
 import { projectContext } from './guard';
 
@@ -79,13 +80,27 @@ canvasRoutes.put('/:id/canvas', async (c) => {
   const parsed = putSchema.safeParse(body);
   if (!parsed.success) return apiError(c, 400, 'validation');
   const user = c.get('user');
-  const now = new Date().toISOString();
-  const doc = JSON.stringify(parsed.data.doc);
-  await upsertCanvas(c.env.DB, {
-    project_id: ctx.project.id,
-    doc,
-    updated_at: now,
-    updated_by: user.id,
-  });
-  return c.json(canvasDto(parsed.data.doc, now, user.id));
+  // مسیر نوشتن گام ۶: DO ترتیبی upsert می‌کند و رویداد را می‌پخشاند.
+  const stub = c.env.PROJECT_ROOM.get(c.env.PROJECT_ROOM.idFromName(ctx.project.id));
+  let doRes: Response;
+  try {
+    doRes = await stub.fetch(
+      new Request('https://project-room/canvas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          doc: parsed.data.doc,
+          projectId: ctx.project.id,
+          userId: user.id,
+          userName: user.name,
+        }),
+      }),
+    );
+  } catch {
+    return apiError(c, 500, 'internal');
+  }
+  if (doRes.status === 413) return apiError(c, 413, 'canvas_too_large');
+  if (!doRes.ok) return apiError(c, 500, 'internal');
+  const data = (await doRes.json()) as { ok: true; canvas: { doc: unknown; updatedAt: string; updatedBy: string } };
+  return c.json(data);
 });

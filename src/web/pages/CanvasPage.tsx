@@ -30,7 +30,9 @@ import '@xyflow/react/dist/style.css';
 import { api, ApiError } from '../api';
 import type { CanvasDoc, PublicUser } from '../api';
 import { t, toFaDate } from '../i18n';
-import { inputCls, inputStyle } from '../ui';
+import { Avatar, inputCls, inputStyle } from '../ui';
+import { useRoomSocket } from '../useRoomSocket';
+import type { RoomSocketEvent } from '../useRoomSocket';
 
 type CardData = { title: string; body: string; color: string };
 type IdeaNode = Node<CardData>;
@@ -116,6 +118,9 @@ export default function CanvasPage({
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const [projectName, setProjectName] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [exportMenu, setExportMenu] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const nodesRef = useRef<IdeaNode[]>([]);
   const edgesRef = useRef<Edge[]>([]);
@@ -127,6 +132,10 @@ export default function CanvasPage({
   const timerRef = useRef<number | undefined>(undefined);
   const instanceRef = useRef<ReactFlowInstance<IdeaNode, Edge> | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  /** آخرین updatedAt اعمال‌شده — قاعدهٔ ضد revert گام ۶ (۲.۳ سند بررسی). */
+  const lastAppliedRef = useRef('');
+  const selectedIdRef = useRef<string | null>(null);
+  selectedIdRef.current = selectedId;
 
   const flush = useCallback(async () => {
     if (savingRef.current || !dirtyRef.current) return;
@@ -135,6 +144,7 @@ export default function CanvasPage({
     setSaveState('saving');
     try {
       const res = await api.putCanvas(id, toDoc(nodesRef.current, edgesRef.current));
+      if (res.canvas.updatedAt) lastAppliedRef.current = res.canvas.updatedAt;
       setUpdatedAt(res.canvas.updatedAt);
       setSaveState(dirtyRef.current ? 'saving' : 'saved');
     } catch {
@@ -158,17 +168,22 @@ export default function CanvasPage({
     }, 1000);
   }, [flush]);
 
-  // بارگذاری اولیه — بدون PUT تا کاربر تغییری ندهد.
+  // بارگذاری اولیه — بدون PUT تا کاربر تغییری ندهد. اگر رویداد WS زودتر
+  // رسیده باشد (lastApplied جدیدتر است) GET قدیمی‌تر اعمال نمی‌شود.
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
         const [canvasRes, projRes] = await Promise.all([api.getCanvas(id), api.getProject(id)]);
         if (cancelled) return;
-        const doc = canvasRes.canvas.doc;
-        setNodes(doc.nodes.map((n) => ({ ...n, selected: false })) as IdeaNode[]);
-        setEdges(doc.edges.map((e) => ({ ...e, selected: false })));
-        setUpdatedAt(canvasRes.canvas.updatedAt);
+        const ts = canvasRes.canvas.updatedAt ?? '';
+        if (ts >= lastAppliedRef.current) {
+          const doc = canvasRes.canvas.doc;
+          setNodes(doc.nodes.map((n) => ({ ...n, selected: false })) as IdeaNode[]);
+          setEdges(doc.edges.map((e) => ({ ...e, selected: false })));
+          setUpdatedAt(canvasRes.canvas.updatedAt);
+          lastAppliedRef.current = ts;
+        }
         setProjectName(projRes.project.name);
         setLoading(false);
       } catch (err) {
@@ -203,6 +218,65 @@ export default function CanvasPage({
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
   }, [id]);
+
+  /**
+   * گام ۶ — اعمال سند دور (قواعد ۲.۳ سند بررسی): فقط وقتی تمیزیم و
+   * updatedAt جدیدتر است؛ echo خودِ ما و رویدادهای کهنه هرگز revert نمی‌کنند.
+   */
+  const applyRemote = useCallback(
+    (doc: CanvasDoc, remoteUpdatedAt: string | null) => {
+      if (!remoteUpdatedAt) return;
+      if (dirtyRef.current || savingRef.current) return;
+      if (remoteUpdatedAt <= lastAppliedRef.current) return;
+      lastAppliedRef.current = remoteUpdatedAt;
+      setNodes(doc.nodes.map((n) => ({ ...n, selected: n.id === selectedIdRef.current })) as IdeaNode[]);
+      setEdges(doc.edges.map((e) => ({ ...e, selected: false })));
+      setSelectedId((prev) => (prev && doc.nodes.some((n) => n.id === prev) ? prev : null));
+      setUpdatedAt(remoteUpdatedAt);
+      setSaveState('idle');
+    },
+    [setNodes, setEdges],
+  );
+
+  const handleRoomEvent = useCallback(
+    (event: RoomSocketEvent) => {
+      if (event.type === 'canvas_updated') {
+        applyRemote(event.canvas.doc as CanvasDoc, event.canvas.updatedAt);
+        return;
+      }
+      // پینگ سند بزرگ — اگر جدیدتر است و تمیزیم، GET می‌کنیم.
+      if (event.updatedAt <= lastAppliedRef.current) return;
+      if (dirtyRef.current || savingRef.current) return;
+      void (async () => {
+        try {
+          const res = await api.getCanvas(id);
+          applyRemote(res.canvas.doc, res.canvas.updatedAt);
+        } catch {
+          /* پولینگ ۳۰ ثانیه بعدی جبران می‌کند */
+        }
+      })();
+    },
+    [applyRemote, id],
+  );
+
+  const { online } = useRoomSocket(id, handleRoomEvent);
+
+  // شبکه ایمنی: حتی با WS وصل، هر ۳۰ ثانیه سند تازه می‌شود (هم‌سبک نرخ
+  // پولینگ چت) تا رویداد از‌دست‌رفته هرگز ماندگار نشود.
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (dirtyRef.current || savingRef.current || loading) return;
+      void (async () => {
+        try {
+          const res = await api.getCanvas(id);
+          applyRemote(res.canvas.doc, res.canvas.updatedAt);
+        } catch {
+          /* تلاش بعدی */
+        }
+      })();
+    }, 30000);
+    return () => window.clearInterval(timer);
+  }, [id, applyRemote, loading]);
 
   useEffect(() => () => {
     if (timerRef.current !== undefined) window.clearTimeout(timerRef.current);
@@ -323,6 +397,68 @@ export default function CanvasPage({
     void instanceRef.current?.fitView({ padding: 0.2, duration: 300 });
   }, []);
 
+  /**
+   * گام ۶ — خروجی PNG/PDF (ایدهٔ کاربر): fitView تا کل محتوا در قاب بیاید،
+   * بعد عکس از ناحیهٔ نقاشی (بدون کنترل‌ها/minimap/پنل) و ساخت فایل سمت
+   * مرورگر با import تنبل — صفر هزینهٔ باندل تا کلیک.
+   */
+  const exportImage = useCallback(
+    async (format: 'png' | 'pdf') => {
+      if (exporting || loading || nodesRef.current.length === 0) return;
+      setExporting(true);
+      setExportError(null);
+      const target = wrapperRef.current;
+      try {
+        if (!target) throw new Error('no-target');
+        await instanceRef.current?.fitView({ padding: 0.2, duration: 0 });
+        // صبر کوتاه تا رندر viewport و فونت‌ها آماده شوند.
+        await new Promise((r) => window.setTimeout(r, 320));
+        if (document.fonts) await document.fonts.ready;
+        target.classList.add('is-exporting');
+        void target.offsetWidth; // اعمال فوری CSS پنهان‌سازی قبل از کپی DOM
+        try {
+          const { toPng } = await import('html-to-image');
+          const rect = target.getBoundingClientRect();
+          const pixelRatio = Math.max(1, Math.min(2, 8192 / Math.max(rect.width, rect.height)));
+          const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#ffffff';
+          const dataUrl = await toPng(target, { pixelRatio, backgroundColor: bg });
+          const base =
+            (projectName || t.canvas.title).replace(/[\\/:*?"<>|]+/g, '').trim() || 'canvas';
+          if (format === 'png') {
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = `${base}.png`;
+            a.click();
+          } else {
+            const { jsPDF } = await import('jspdf');
+            const w = Math.max(1, rect.width);
+            const h = Math.max(1, rect.height);
+            const pageW = Math.max(w, h);
+            const pageH = Math.min(w, h);
+            const scale = Math.min(pageW / w, pageH / h);
+            const pdf = new jsPDF({
+              orientation: 'landscape',
+              unit: 'px',
+              format: [pageW, pageH],
+              hotfixes: ['px_scaling'],
+            });
+            pdf.addImage(dataUrl, 'PNG', (pageW - w * scale) / 2, (pageH - h * scale) / 2, w * scale, h * scale);
+            pdf.save(`${base}.pdf`);
+          }
+        } finally {
+          target.classList.remove('is-exporting');
+        }
+      } catch {
+        setExportError(t.canvas.exportError);
+        window.setTimeout(() => setExportError(null), 4000);
+      } finally {
+        setExporting(false);
+        setExportMenu(false);
+      }
+    },
+    [exporting, loading, projectName],
+  );
+
   if (loadError) {
     return (
       <section className="glass mt-10 px-8 py-12 text-center">
@@ -376,9 +512,66 @@ export default function CanvasPage({
         </span>
         <span className="flex-1" />
         {saveChip}
+        {/* presence — از hello/presence همان اتصال WS بوم (گام ۶) */}
+        {online.map((u) => (
+          <span key={u.userId} className="relative inline-block" title={u.name}>
+            <Avatar
+              userId={u.userId}
+              name={u.name}
+              hasAvatar={u.hasAvatar}
+              avatarUpdatedAt={u.avatarUpdatedAt}
+              className="h-6 w-6 text-[9px]"
+            />
+            <span
+              className="absolute -bottom-0.5 -left-0.5 h-2 w-2 rounded-full"
+              style={{ background: 'var(--accent-2)', border: '1px solid var(--glass-bg)' }}
+            />
+          </span>
+        ))}
         <button type="button" onClick={fitView} className="glass-pill rounded-full px-4 py-2 text-sm font-bold transition hover:opacity-80">
           ⤢ {t.canvas.fitView}
         </button>
+        {/* خروجی PNG/PDF — منوی کوچک شیشه‌ای؛ روی بوم خالی غیرفعال */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setExportMenu((v) => !v)}
+            disabled={nodes.length === 0 || loading || exporting}
+            className="glass-pill rounded-full px-4 py-2 text-sm font-bold transition hover:opacity-80 disabled:opacity-40"
+            title={nodes.length === 0 ? t.canvas.exportEmpty : undefined}
+          >
+            ⇩ {exporting ? t.canvas.exporting : t.canvas.export}
+          </button>
+          {exportMenu && !exporting ? (
+            <>
+              <div className="fixed inset-0 z-40" onClick={() => setExportMenu(false)} />
+              <div
+                className="glass absolute right-0 top-full z-50 mt-2 w-44 rounded-2xl p-1.5"
+                style={{ background: 'color-mix(in srgb, var(--bg) 90%, transparent)' }}
+              >
+                <button
+                  type="button"
+                  onClick={() => void exportImage('png')}
+                  className="w-full rounded-xl px-3 py-2 text-start text-sm font-bold transition hover:opacity-80"
+                >
+                  🖼 {t.canvas.exportPng}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void exportImage('pdf')}
+                  className="w-full rounded-xl px-3 py-2 text-start text-sm font-bold transition hover:opacity-80"
+                >
+                  📄 {t.canvas.exportPdf}
+                </button>
+              </div>
+            </>
+          ) : null}
+        </div>
+        {exportError ? (
+          <span className="text-[11px] font-bold" style={{ color: 'var(--accent-3)' }}>
+            {exportError}
+          </span>
+        ) : null}
         <button
           type="button"
           onClick={addAtCenter}
@@ -440,7 +633,7 @@ export default function CanvasPage({
 
         {/* پنل ویرایش — فقط هنگام انتخاب کارت، شناور و کم‌حجم */}
         {selectedNode && !loading ? (
-          <div className="glass absolute left-3 top-3 z-10 w-[min(20rem,calc(100%-1.5rem))] rounded-3xl p-4" style={{ background: 'color-mix(in srgb, var(--bg) 82%, transparent)' }}>
+          <div className="glass export-hide absolute left-3 top-3 z-10 w-[min(20rem,calc(100%-1.5rem))] rounded-3xl p-4" style={{ background: 'color-mix(in srgb, var(--bg) 82%, transparent)' }}>
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-sm font-bold">{t.canvas.cardTitle}</h2>
               <button

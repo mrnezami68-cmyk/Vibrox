@@ -303,3 +303,10 @@ body::before {
 .react-flow__attribution a {
   color: var(--muted);
 }
+
+/* گام ۶ — هنگام تهیه خروجی، کروم اضافی بوم در عکس نیاید */
+.is-exporting .react-flow__controls,
+.is-exporting .react-flow__minimap,
+.is-exporting .export-hide {
+  display: none !important;
+}

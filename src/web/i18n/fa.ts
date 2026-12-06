@@ -391,6 +391,12 @@ export const fa = {
     backToProject: 'بازگشت به پروژه',
     hint: 'برای اتصال، از نقطه کنار کارت بکشید؛ دوکلیک روی خالی، کارت تازه می‌سازد.',
     updatedAt: 'آخرین ذخیره',
+    export: 'خروجی',
+    exporting: 'در حال تهیه…',
+    exportPng: 'PNG — تصویر',
+    exportPdf: 'PDF — سند',
+    exportError: 'خطا در تهیه خروجی',
+    exportEmpty: 'ابتدا کارتی بسازید',
   },
 } as const;
 
