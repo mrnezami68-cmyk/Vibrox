@@ -339,7 +339,8 @@ function ChatPanel({
           </span>
         ))}
       </div>
-      <div ref={scrollRef} className="silk-scroll max-h-72 space-y-3 pe-1">
+      {/* فضای خوانش باز: حداقل ~۲۰ خط پیام همیشه دیده می‌شود؛ سقف 70vh تا صفحه را نبلعد */}
+      <div ref={scrollRef} className="silk-scroll min-h-[34rem] max-h-[70vh] space-y-3 pe-1">
         {messages.map((m) => (
           <div key={m.id} className="flex items-start gap-2.5">
             <Avatar userId={m.userId} name={m.userName} hasAvatar={m.hasAvatar} avatarUpdatedAt={m.avatarUpdatedAt} className="h-8 w-8 text-[10px]" />
