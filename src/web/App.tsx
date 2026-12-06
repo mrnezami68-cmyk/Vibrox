@@ -114,7 +114,7 @@ function UserMenu({ user, onLogout }: { user: PublicUser; onLogout: () => void }
       {open ? (
         <>
           <button type="button" aria-label={t.common.cancel} className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
-          <div className="glass animate-pop absolute end-0 z-50 mt-3 w-72 p-5" role="menu">
+          <div className="glass glass-menu animate-pop absolute end-0 z-50 mt-3 w-72 p-5" role="menu">
             <div className="flex items-center gap-3">
               <Avatar userId={user.id} name={user.name} hasAvatar={user.hasAvatar} avatarUpdatedAt={user.avatarUpdatedAt} className="h-14 w-14 text-base" />
               <div className="min-w-0">
