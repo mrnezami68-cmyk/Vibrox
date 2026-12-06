@@ -1,5 +1,4 @@
 import { Hono } from 'hono';
-import { DurableObject } from 'cloudflare:workers';
 import { ensureMigrations } from './db/migrations';
 import type { AppEnv } from './types';
 import { csrfGuard, loadUser } from './auth/middleware';
@@ -11,6 +10,7 @@ import { phasesRoutes } from './projects/phases';
 import { tagsRoutes } from './projects/tags';
 import { filesRoutes } from './projects/files';
 import { messagesRoutes } from './projects/messages';
+import { ProjectRoom } from './projects/room';
 
 /**
  * Worker تک‌ورودی برنامه.
@@ -18,15 +18,9 @@ import { messagesRoutes } from './projects/messages';
  * پروژه‌ها در گام ۴ و همگام‌سازی زنده در گام ۶ می‌آیند.
  */
 
-/** یک شیء به‌ازای هر پروژه — پیاده‌سازی کامل در گام ۶. */
-export class ProjectRoom extends DurableObject {
-  async fetch(_request: Request): Promise<Response> {
-    return Response.json(
-      { ok: false, step: 4, message: 'ProjectRoom در زیرگام ۴.۱ پیاده می‌شود.' },
-      { status: 501 },
-    );
-  }
-}
+// کلاس Durable Object از زیرگام ۴.۱ در room.ts پیاده شده و از entry بازصادر
+// می‌شود تا wrangler آن را با نام ProjectRoom پیدا کند.
+export { ProjectRoom };
 
 const app = new Hono<AppEnv>();
 
@@ -55,7 +49,7 @@ app.route('/api/projects', filesRoutes);
 app.route('/api/projects', messagesRoutes);
 
 app.get('/api/health', (c) =>
-  c.json({ ok: true, service: 'shared-canvas', step: 4, version: '0.1.0' }),
+  c.json({ ok: true, service: 'shared-canvas', step: 4, realtime: 'ws', version: '0.1.0' }),
 );
 
 app.get('/api/health/bindings', (c) =>

@@ -181,6 +181,19 @@ export interface ChatMessage {
   createdAt: string;
 }
 
+export interface RoomUser {
+  userId: string;
+  name: string;
+  hasAvatar: boolean;
+  avatarUpdatedAt: string | null;
+}
+
+/** آدرس WebSocket همان پروژه — wss روی https و ws روی localhost. */
+export function projectWsUrl(projectId: string): string {
+  const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+  return `${proto}://${window.location.host}/api/projects/${projectId}/ws`;
+}
+
 export class ApiError extends Error {
   readonly code: string;
   readonly status: number;

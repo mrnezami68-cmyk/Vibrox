@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import { api, ApiError } from '../api';
+import { api, ApiError, projectWsUrl } from '../api';
 import type {
   ChatMessage,
   Phase,
@@ -9,6 +9,7 @@ import type {
   ProjectTag,
   Proposal,
   PublicUser,
+  RoomUser,
   UserSummary,
 } from '../api';
 import { t, toFaDate, toFaNumber } from '../i18n';
@@ -167,6 +168,8 @@ function ChatPanel({
   const [input, setInput] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [live, setLive] = useState(false);
+  const [online, setOnline] = useState<RoomUser[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const firstLoad = useRef(true);
 
@@ -179,11 +182,100 @@ function ChatPanel({
     }
   }, [projectId, phaseId]);
 
+  // پولینگ: با WS باز به ۳۰ ثانیه (کشف رویداد ازدست‌رفته) و بدون WS همان ۴
+  // ثانیه قبل — چت هیچ‌وقت بدون fallback باقی نمی‌ماند.
   useEffect(() => {
     void load();
-    const timer = setInterval(() => void load(), 4000);
+    const timer = setInterval(() => void load(), live ? 30000 : 4000);
     return () => clearInterval(timer);
-  }, [load]);
+  }, [load, live]);
+
+  // زیرگام ۴.۱ — اتصال زنده با بازاتصال پله‌ای؛ رویدادها فقط در همین پنل
+  // (همان phaseId) اعمال و با dedup بر اساس id درج می‌شوند.
+  useEffect(() => {
+    let disposed = false;
+    let retry = 0;
+    let timer: number | undefined;
+    let ws: WebSocket | null = null;
+    const delays = [1000, 2000, 5000, 10000, 30000];
+    const myPhase = phaseId ?? null;
+
+    const schedule = () => {
+      if (disposed) return;
+      timer = window.setTimeout(connect, delays[Math.min(retry, delays.length - 1)]);
+      retry += 1;
+    };
+
+    const connect = () => {
+      if (disposed) return;
+      try {
+        ws = new WebSocket(projectWsUrl(projectId));
+      } catch {
+        schedule();
+        return;
+      }
+      const socket = ws;
+      ws.onopen = () => {
+        retry = 0;
+        setLive(true);
+      };
+      ws.onmessage = (ev) => {
+        if (typeof ev.data !== 'string') return;
+        let event: {
+          type?: string;
+          users?: RoomUser[];
+          message?: ChatMessage;
+          messageId?: string;
+          phaseId?: string | null;
+        };
+        try {
+          event = JSON.parse(ev.data);
+        } catch {
+          return;
+        }
+        if (event.type === 'hello' || event.type === 'presence') {
+          if (Array.isArray(event.users)) setOnline(event.users);
+          return;
+        }
+        if (event.type === 'message_created' && event.message) {
+          const msg = event.message;
+          if ((msg.phaseId ?? null) !== myPhase) return;
+          setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+          return;
+        }
+        if (event.type === 'message_deleted' && event.messageId) {
+          if ((event.phaseId ?? null) !== myPhase) return;
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === event.messageId
+                ? { ...m, body: '', deletedAt: m.deletedAt ?? new Date().toISOString() }
+                : m,
+            ),
+          );
+        }
+      };
+      ws.onclose = () => {
+        setLive(false);
+        if (!disposed) schedule();
+      };
+      ws.onerror = () => {
+        /* onclose ادامه می‌دهد */
+      };
+      void socket;
+    };
+
+    connect();
+    return () => {
+      disposed = true;
+      if (timer !== undefined) window.clearTimeout(timer);
+      if (ws) {
+        ws.onclose = null;
+        ws.close();
+      }
+      setLive(false);
+      setOnline([]);
+    };
+  }, [projectId, phaseId]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -226,7 +318,27 @@ function ChatPanel({
 
   return (
     <div className="glass-pill rounded-3xl p-4">
-      <h3 className="mb-3 text-sm font-bold" style={{ color: 'var(--muted)' }}>{title}</h3>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <h3 className="text-sm font-bold" style={{ color: 'var(--muted)' }}>{title}</h3>
+        <span
+          className="inline-block h-2 w-2 rounded-full"
+          style={{ background: live ? 'var(--accent-2)' : 'var(--muted)', boxShadow: live ? '0 0 8px var(--accent-2)' : undefined }}
+          aria-label={live ? t.chat.onlineNow : undefined}
+        />
+        <span className="text-[11px]" style={{ color: 'var(--muted)' }}>
+          {live ? t.chat.onlineNow : ''}
+        </span>
+        <span className="flex-1" />
+        {online.map((u) => (
+          <span key={u.userId} className="relative inline-block" title={u.name}>
+            <Avatar userId={u.userId} name={u.name} hasAvatar={u.hasAvatar} avatarUpdatedAt={u.avatarUpdatedAt} className="h-6 w-6 text-[9px]" />
+            <span
+              className="absolute -bottom-0.5 -left-0.5 h-2 w-2 rounded-full"
+              style={{ background: 'var(--accent-2)', border: '1px solid var(--glass-bg)' }}
+            />
+          </span>
+        ))}
+      </div>
       <div ref={scrollRef} className="silk-scroll max-h-72 space-y-3 pe-1">
         {messages.map((m) => (
           <div key={m.id} className="flex items-start gap-2.5">
