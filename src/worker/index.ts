@@ -6,7 +6,6 @@ import { csrfGuard, loadUser } from './auth/middleware';
 import { authRoutes } from './auth/routes';
 import { userRoutes } from './users/routes';
 import { adminRoutes } from './admin/routes';
-import { pbkdf2Derive } from './auth/password';
 
 /**
  * Worker تک‌ورودی برنامه.
@@ -66,15 +65,5 @@ app.get('/api/health/db', async (c) => {
   return c.json({ ok: true, step: 3, migrationsApplied });
 });
 
-// TEMP-BENCH-START (موقت برای بنچمارک PBKDF2 روی ورکر زنده — قبل از انتشار نهایی حذف می‌شود)
-app.get('/api/_bench/pbkdf2', async (c) => {
-  const iterations = Math.min(2_000_000, Math.max(1, Number.parseInt(c.req.query('iterations') ?? '10000', 10) || 10000));
-  const salt = new Uint8Array(16);
-  const t0 = performance.now();
-  await pbkdf2Derive('benchmark-password', salt, iterations);
-  const ms = performance.now() - t0;
-  return c.json({ ok: true, iterations, ms: Math.round(ms * 10) / 10 });
-});
-// TEMP-BENCH-END
 
 export default app;
