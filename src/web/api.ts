@@ -181,6 +181,28 @@ export interface ChatMessage {
   createdAt: string;
 }
 
+export interface CanvasDoc {
+  nodes: {
+    id: string;
+    type: string;
+    position: { x: number; y: number };
+    data: { title: string; body: string; color: string };
+  }[];
+  edges: {
+    id: string;
+    source: string;
+    target: string;
+    sourceHandle?: string | null;
+    targetHandle?: string | null;
+  }[];
+}
+
+export interface CanvasState {
+  doc: CanvasDoc;
+  updatedAt: string | null;
+  updatedBy: string | null;
+}
+
 export interface RoomUser {
   userId: string;
   name: string;
@@ -371,6 +393,13 @@ export const api = {
     `/api/projects/${projectId}/phases/${phaseId}/export.md`,
   phaseFileDownloadUrl: (projectId: string, phaseId: string, fileId: string) =>
     `/api/projects/${projectId}/phases/${phaseId}/files/${fileId}/download`,
+  getCanvas: (projectId: string) =>
+    apiJson<{ ok: true; canvas: CanvasState }>(`/api/projects/${projectId}/canvas`),
+  putCanvas: (projectId: string, doc: CanvasDoc) =>
+    apiJson<{ ok: true; canvas: CanvasState }>(`/api/projects/${projectId}/canvas`, {
+      method: 'PUT',
+      body: JSON.stringify({ doc }),
+    }),
 };
 
 export type ApiErrorCode = keyof typeof import('./i18n/fa').fa.apiErrors | 'network';

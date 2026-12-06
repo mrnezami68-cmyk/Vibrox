@@ -229,6 +229,18 @@ export const MIGRATIONS: Migration[] = [
       `CREATE INDEX idx_messages_phase_created ON messages(phase_id, created_at)`,
     ],
   },
+  {
+    version: '004',
+    name: 'canvases',
+    statements: [
+      `CREATE TABLE canvases (
+        project_id TEXT PRIMARY KEY REFERENCES projects(id),
+        doc TEXT NOT NULL DEFAULT '{"nodes":[],"edges":[]}',
+        updated_at TEXT NOT NULL,
+        updated_by TEXT NOT NULL REFERENCES users(id)
+      )`,
+    ],
+  },
 ];
 
 async function appliedVersions(db: D1Database): Promise<Set<string>> {

@@ -171,6 +171,7 @@ export const fa = {
     tag_exists: 'تگی با این نام در پروژه هست.',
     invalid_file: 'فایل باید MD باشد.',
     file_too_large: 'حجم فایل بیش از ۱ مگابایت است.',
+    canvas_too_large: 'سند بوم بزرگ‌تر از حد مجاز (۵۱۲ کیلوبایت) است.',
     internal: 'خطای داخلی رخ داد. دوباره تلاش کنید.',
   },
   menu: {
@@ -371,6 +372,25 @@ export const fa = {
     deletedMessage: 'این پیام حذف شده است.',
     deleteMessage: 'حذف پیام',
     onlineNow: 'آنلاین',
+  },
+  canvas: {
+    title: 'بوم ایده‌ها',
+    addCard: '+ کارت',
+    empty: 'هنوز کارتی نیست — دوکلیک کنید یا «+ کارت» را بزنید.',
+    cardTitle: 'عنوان کارت',
+    cardBody: 'متن کارت',
+    color: 'رنگ',
+    deleteCard: 'حذف کارت',
+    deleteEdge: 'حذف اتصال',
+    confirm: 'حذف شود؟',
+    saving: 'در حال ذخیره…',
+    saved: 'ذخیره شد',
+    saveError: 'خطا در ذخیره',
+    retry: 'تلاش دوباره',
+    fitView: 'نمای کلی',
+    backToProject: 'بازگشت به پروژه',
+    hint: 'برای اتصال، از نقطه کنار کارت بکشید؛ دوکلیک روی خالی، کارت تازه می‌سازد.',
+    updatedAt: 'آخرین ذخیره',
   },
 } as const;
 

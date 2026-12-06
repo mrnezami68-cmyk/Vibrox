@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api } from './api';
 import type { PublicUser } from './api';
@@ -8,6 +8,9 @@ import { Avatar } from './ui';
 import { InvitePage, LoginPage, ResetPage, SetupPage } from './pages/AuthPages';
 import { AdminPage, ProfilePage, UsersPage } from './pages/AppPages';
 import { ProjectPage, ProjectsPage } from './pages/ProjectPages';
+
+// بوم ایده‌ها تنبل بارگذاری می‌شود تا باندل داشبورد سبک بماند (گام ۵).
+const CanvasPage = lazy(() => import('./pages/CanvasPage'));
 
 type Theme = 'dark' | 'light';
 
@@ -435,6 +438,18 @@ export default function App() {
     content = <UsersPage me={auth.user} />;
   } else if (segments[0] === 'admin') {
     content = auth.user.role === 'admin' ? <AdminPage me={auth.user} /> : <ErrorSection code="403" />;
+  } else if (segments[0] === 'projects' && segments[1] && segments[2] === 'canvas') {
+    content = (
+      <Suspense
+        fallback={
+          <section className="glass mt-10 px-8 py-12 text-center" style={{ color: 'var(--muted)' }}>
+            {t.common.loading}
+          </section>
+        }
+      >
+        <CanvasPage id={segments[1]} me={auth.user} theme={theme} />
+      </Suspense>
+    );
   } else if (segments[0] === 'projects' && segments[1]) {
     content = <ProjectPage id={segments[1]} me={auth.user} />;
   } else if (path === '/' || path === '/login' || path === '/setup') {

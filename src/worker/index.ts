@@ -11,6 +11,7 @@ import { tagsRoutes } from './projects/tags';
 import { filesRoutes } from './projects/files';
 import { messagesRoutes } from './projects/messages';
 import { ProjectRoom } from './projects/room';
+import { canvasRoutes } from './projects/canvas';
 
 /**
  * Worker تک‌ورودی برنامه.
@@ -47,6 +48,7 @@ app.route('/api/projects', phasesRoutes);
 app.route('/api/projects', tagsRoutes);
 app.route('/api/projects', filesRoutes);
 app.route('/api/projects', messagesRoutes);
+app.route('/api/projects', canvasRoutes);
 
 app.get('/api/health', (c) =>
   c.json({ ok: true, service: 'shared-canvas', step: 4, realtime: 'ws', version: '0.1.0' }),

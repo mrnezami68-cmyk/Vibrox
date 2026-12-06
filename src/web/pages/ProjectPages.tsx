@@ -1080,6 +1080,9 @@ export function ProjectPage({ id, me }: { id: string; me: PublicUser }) {
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
+            <a href={`/projects/${project.id}/canvas`} className="glass-pill rounded-full px-4 py-2 text-xs font-bold transition hover:opacity-80" style={{ color: 'var(--accent-2)' }}>
+              ◈ {t.canvas.title}
+            </a>
             <a href={api.passportUrl(project.id)} className="glass-pill rounded-full px-4 py-2 text-xs font-bold transition hover:opacity-80" style={{ color: 'var(--accent-3)' }}>
               ⭳ {t.passport.downloadMd}
             </a>

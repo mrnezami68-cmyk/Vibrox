@@ -1153,3 +1153,30 @@ export async function getMessageRow(db: Db, messageId: string): Promise<MessageE
 export async function softDeleteMessage(db: Db, messageId: string, now: string): Promise<void> {
   await db.prepare(`UPDATE messages SET deleted_at = ? WHERE id = ?`).bind(now, messageId).run();
 }
+
+
+export interface CanvasRow {
+  project_id: string;
+  doc: string;
+  updated_at: string;
+  updated_by: string;
+}
+
+/** سند بوم پروژه — تا اولین ذخیره ردیفی وجود ندارد (null). */
+export async function getCanvasRow(db: Db, projectId: string): Promise<CanvasRow | null> {
+  return db
+    .prepare(`SELECT project_id, doc, updated_at, updated_by FROM canvases WHERE project_id = ?`)
+    .bind(projectId)
+    .first<CanvasRow>();
+}
+
+export async function upsertCanvas(db: Db, row: CanvasRow): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO canvases (project_id, doc, updated_at, updated_by) VALUES (?, ?, ?, ?)
+       ON CONFLICT(project_id) DO UPDATE SET
+         doc = excluded.doc, updated_at = excluded.updated_at, updated_by = excluded.updated_by`,
+    )
+    .bind(row.project_id, row.doc, row.updated_at, row.updated_by)
+    .run();
+}
