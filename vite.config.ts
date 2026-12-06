@@ -12,10 +12,17 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     allowedHosts: true,
+    // در توسعه، درخواست‌های API به ورکر لوکال (wrangler dev) پروکسی می‌شوند.
+    proxy: {
+      '/api': 'http://127.0.0.1:8787',
+    },
   },
   preview: {
     host: '0.0.0.0',
     port: 5173,
     allowedHosts: true,
+    proxy: {
+      '/api': 'http://127.0.0.1:8787',
+    },
   },
 });

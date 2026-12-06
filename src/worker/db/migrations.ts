@@ -121,6 +121,46 @@ export const MIGRATIONS: Migration[] = [
       `CREATE INDEX idx_messages_card ON messages(card_id)`,
     ],
   },
+  {
+    version: '002',
+    name: 'auth_users_profiles',
+    statements: [
+      `ALTER TABLE users ADD COLUMN bio TEXT NOT NULL DEFAULT ''`,
+      `ALTER TABLE users ADD COLUMN skills TEXT NOT NULL DEFAULT '[]'`,
+      `ALTER TABLE users ADD COLUMN avatar BLOB`,
+      `ALTER TABLE users ADD COLUMN avatar_updated_at TEXT`,
+      `ALTER TABLE users ADD COLUMN last_login_at TEXT`,
+      `ALTER TABLE users ADD COLUMN deleted_at TEXT`,
+      `ALTER TABLE sessions ADD COLUMN duration_days INTEGER NOT NULL DEFAULT 7`,
+      `CREATE TABLE login_attempts (
+        email TEXT NOT NULL COLLATE NOCASE,
+        ip TEXT NOT NULL,
+        failed_count INTEGER NOT NULL DEFAULT 0,
+        first_failed_at TEXT NOT NULL,
+        locked_until TEXT,
+        PRIMARY KEY (email, ip)
+      )`,
+      `CREATE TABLE password_resets (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id),
+        token_hash TEXT NOT NULL UNIQUE,
+        expires_at TEXT NOT NULL,
+        used_at TEXT,
+        created_by TEXT NOT NULL REFERENCES users(id),
+        created_at TEXT NOT NULL
+      )`,
+      `CREATE TABLE user_stars (
+        from_user_id TEXT NOT NULL REFERENCES users(id),
+        to_user_id TEXT NOT NULL REFERENCES users(id),
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (from_user_id, to_user_id)
+      )`,
+      `CREATE INDEX idx_users_active ON users(deleted_at, role)`,
+      `CREATE INDEX idx_password_resets_expiry ON password_resets(expires_at)`,
+      `CREATE INDEX idx_user_stars_to ON user_stars(to_user_id)`,
+      `INSERT OR IGNORE INTO settings (key, value) VALUES ('max_users', '5')`,
+    ],
+  },
 ];
 
 async function appliedVersions(db: D1Database): Promise<Set<string>> {

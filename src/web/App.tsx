@@ -1,22 +1,29 @@
 import { useEffect, useId, useState } from 'react';
+import type { ReactNode } from 'react';
+import { api } from './api';
+import type { PublicUser } from './api';
 import { t, toFaDate, toFaNumber, faYear } from './i18n';
 import type { ErrorCode } from './i18n/fa';
+import { Avatar } from './ui';
+import { InvitePage, LoginPage, ResetPage, SetupPage } from './pages/AuthPages';
+import { AdminPage, ProfilePage, UsersPage } from './pages/AppPages';
 
 type Theme = 'dark' | 'light';
-type Route = 'home' | ErrorCode;
+
+interface AuthState {
+  loading: boolean;
+  setupNeeded: boolean;
+  user: PublicUser | null;
+}
 
 function initialTheme(): Theme {
   if (typeof document === 'undefined') return 'dark';
   return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
 }
 
-function currentRoute(): Route {
-  if (typeof window === 'undefined') return 'home';
-  const path = window.location.pathname.replace(/\/+$/, '') || '/';
-  if (path === '/403') return '403';
-  if (path === '/500') return '500';
-  if (path === '/') return 'home';
-  return '404';
+function currentPath(): string {
+  if (typeof window === 'undefined') return '/';
+  return window.location.pathname.replace(/\/+$/, '') || '/';
 }
 
 /** نماد برند: حرف V با مدار نورانی — امضای بصری VIBE Coding */
@@ -87,14 +94,80 @@ function FeatureIcon({ icon }: { icon: string }) {
   );
 }
 
+function UserMenu({ user, onLogout }: { user: PublicUser; onLogout: () => void }) {
+  const [open, setOpen] = useState(false);
+  const itemCls = 'glass-pill block rounded-full px-4 py-2 text-center text-sm font-bold transition hover:opacity-80';
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className="glass-pill flex items-center gap-2.5 rounded-full py-1.5 pe-4 ps-1.5 transition hover:opacity-80"
+        aria-haspopup="menu"
+        aria-expanded={open}
+      >
+        <Avatar userId={user.id} name={user.name} hasAvatar={user.hasAvatar} avatarUpdatedAt={user.avatarUpdatedAt} className="h-9 w-9 text-xs" />
+        <span className="max-w-32 truncate text-sm font-bold">{user.name}</span>
+        <span aria-hidden style={{ color: 'var(--accent-2)' }}>▾</span>
+      </button>
+
+      {open ? (
+        <>
+          <button type="button" aria-label={t.common.cancel} className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
+          <div className="glass animate-pop absolute end-0 z-50 mt-3 w-72 p-5" role="menu">
+            <div className="flex items-center gap-3">
+              <Avatar userId={user.id} name={user.name} hasAvatar={user.hasAvatar} avatarUpdatedAt={user.avatarUpdatedAt} className="h-14 w-14 text-base" />
+              <div className="min-w-0">
+                <p className="truncate font-bold">{user.name}</p>
+                <p className="truncate text-xs" dir="ltr" style={{ color: 'var(--muted)', textAlign: 'inherit' }}>{user.email}</p>
+              </div>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2 text-xs">
+              <span className="glass-pill rounded-full px-3 py-1 font-bold" style={{ color: 'var(--accent-2)' }}>
+                {user.role === 'admin' ? t.menu.roleAdmin : t.menu.roleMember}
+              </span>
+              <span className="glass-pill rounded-full px-3 py-1 font-bold" style={{ color: 'var(--accent-3)' }}>
+                ★ {toFaNumber(user.stars)} {t.menu.stars}
+              </span>
+              <span className="glass-pill rounded-full px-3 py-1 font-mono" dir="ltr">
+                {user.id.slice(0, 8)}…
+              </span>
+            </div>
+            <nav className="mt-5 space-y-2">
+              <a href={`/profile/${user.id}`} className={itemCls} onClick={() => setOpen(false)}>{t.menu.profile}</a>
+              <a href={`/profile/${user.id}`} className={itemCls} onClick={() => setOpen(false)}>{t.menu.changePassword}</a>
+              <a href="/users" className={itemCls} onClick={() => setOpen(false)}>{t.menu.members}</a>
+              {user.role === 'admin' ? (
+                <a href="/admin" className={itemCls} onClick={() => setOpen(false)}>{t.menu.admin}</a>
+              ) : null}
+              <button
+                type="button"
+                className="w-full rounded-full px-4 py-2 text-sm font-bold text-white transition hover:opacity-90"
+                style={{ background: 'linear-gradient(135deg, var(--accent-3), var(--accent))' }}
+                onClick={onLogout}
+              >
+                {t.menu.logout}
+              </button>
+            </nav>
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 function Header({
   theme,
   onToggleTheme,
   navHref,
+  user,
+  onLogout,
 }: {
   theme: Theme;
   onToggleTheme: () => void;
   navHref: (id: string) => string;
+  user: PublicUser | null;
+  onLogout: () => void;
 }) {
   return (
     <header className="sticky top-4 z-50 mx-auto w-[min(1180px,calc(100%-2rem))]">
@@ -109,22 +182,22 @@ function Header({
           </span>
         </a>
 
-        <nav className="mx-auto flex flex-wrap items-center gap-2 text-sm">
-          {[
-            [t.nav.features, 'features'],
-            [t.nav.design, 'design'],
-            [t.nav.scroll, 'scroll'],
-            [t.nav.status, 'status'],
-          ].map(([label, id]) => (
-            <a
-              key={id}
-              href={navHref(id)}
-              className="glass-pill rounded-full px-4 py-1.5 transition hover:opacity-80"
-            >
-              {label}
-            </a>
-          ))}
-        </nav>
+        {user ? (
+          <nav className="mx-auto flex flex-wrap items-center gap-2 text-sm">
+            {[
+              [t.nav.features, 'features'],
+              [t.nav.design, 'design'],
+              [t.nav.scroll, 'scroll'],
+              [t.nav.status, 'status'],
+            ].map(([label, id]) => (
+              <a key={id} href={navHref(id)} className="glass-pill rounded-full px-4 py-1.5 transition hover:opacity-80">
+                {label}
+              </a>
+            ))}
+          </nav>
+        ) : (
+          <span className="mx-auto" />
+        )}
 
         <button
           type="button"
@@ -134,6 +207,8 @@ function Header({
         >
           {theme === 'dark' ? `☀️ ${t.theme.toLight}` : `🌙 ${t.theme.toDark}`}
         </button>
+
+        {user ? <UserMenu user={user} onLogout={onLogout} /> : null}
       </div>
     </header>
   );
@@ -250,21 +325,7 @@ function ErrorSection({ code }: { code: ErrorCode }) {
   );
 }
 
-export default function App() {
-  const [theme, setTheme] = useState<Theme>(initialTheme);
-  const [route] = useState<Route>(currentRoute);
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    try {
-      localStorage.setItem('sc-theme', theme);
-    } catch {
-      /* ذخیره‌سازی در دسترس نیست؛ تم فقط برای همین نشست اعمال می‌شود */
-    }
-  }, [theme]);
-
-  const toggleTheme = () => setTheme((th) => (th === 'dark' ? 'light' : 'dark'));
-  const navHref = (id: string) => (route === 'home' ? `#${id}` : `/#${id}`);
+function HomeSections() {
   const scrollRows = Array.from({ length: 24 }, (_, i) => i + 1);
   const swatches = [
     { label: t.design.swatches[0], value: 'var(--accent)' },
@@ -274,150 +335,208 @@ export default function App() {
     { label: t.design.swatches[4], value: 'var(--text)' },
     { label: t.design.swatches[5], value: 'var(--muted)' },
   ];
+  return (
+    <>
+      <section className="glass mt-10 px-8 py-14 text-center sm:px-14">
+        <span className="glass-pill inline-block rounded-full px-4 py-1 text-xs font-bold" style={{ color: 'var(--accent-2)' }}>
+          {t.hero.badge}
+        </span>
+        <h1 className="mx-auto mt-6 max-w-2xl text-3xl font-bold leading-snug sm:text-4xl">{t.hero.title}</h1>
+        <p className="mx-auto mt-5 max-w-2xl text-base" style={{ color: 'var(--muted)' }}>{t.hero.desc}</p>
+        <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
+          <a
+            href="#features"
+            className="rounded-full px-7 py-3 font-bold text-white shadow-lg transition hover:opacity-90"
+            style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent-2))' }}
+          >
+            {t.hero.ctaFeatures}
+          </a>
+          <a href="#design" className="glass-pill rounded-full px-7 py-3 font-bold transition hover:opacity-80">
+            {t.hero.ctaDesign}
+          </a>
+        </div>
+        <p className="mt-8 text-sm" style={{ color: 'var(--muted)' }}>
+          {t.hero.todayLabel}: {toFaDate()}
+        </p>
+      </section>
+
+      <section id="features" className="mt-16 scroll-mt-32">
+        <h2 className="mb-8 text-center text-2xl font-bold">{t.features.title}</h2>
+        <div className="grid gap-8 md:grid-cols-3">
+          {t.features.items.map((item) => (
+            <article key={item.title} className="glass p-8 transition hover:-translate-y-1">
+              <div style={{ color: 'var(--accent-2)' }}>
+                <FeatureIcon icon={item.icon} />
+              </div>
+              <h3 className="mt-5 text-lg font-bold">{item.title}</h3>
+              <p className="mt-3 text-sm" style={{ color: 'var(--muted)' }}>{item.desc}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section id="design" className="mt-16 scroll-mt-32">
+        <h2 className="mb-8 text-center text-2xl font-bold">{t.design.title}</h2>
+        <div className="grid gap-8 md:grid-cols-2">
+          <article className="glass p-9">
+            <h3 className="text-lg font-bold">{t.design.paletteTitle}</h3>
+            <p className="mt-3 text-sm" style={{ color: 'var(--muted)' }}>{t.design.paletteDesc}</p>
+            <div className="mt-7 flex flex-wrap gap-5">
+              {swatches.map((s) => (
+                <div key={s.label} className="text-center">
+                  <span aria-hidden className="mx-auto block h-12 w-12 rounded-full border border-white/20 shadow-inner" style={{ background: s.value }} />
+                  <span className="mt-2 block text-xs" style={{ color: 'var(--muted)' }}>{s.label}</span>
+                </div>
+              ))}
+            </div>
+          </article>
+
+          <article className="glass p-9">
+            <h3 className="text-lg font-bold">{t.design.fontsTitle}</h3>
+            <p className="mt-3 text-sm" style={{ color: 'var(--muted)' }}>{t.design.fontsDesc}</p>
+            <p className="mt-6 text-lg font-bold">{t.design.sampleFa}</p>
+            <p className="mt-2 text-lg font-bold" dir="ltr" style={{ fontFamily: 'Inter, sans-serif' }}>{t.design.sampleEn}</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="scroll" className="mt-16 scroll-mt-32">
+        <div className="glass p-9 sm:p-12">
+          <h2 className="text-center text-2xl font-bold">{t.scroll.title}</h2>
+          <p className="mx-auto mt-4 max-w-md text-center text-sm" style={{ color: 'var(--muted)' }}>{t.scroll.desc}</p>
+          <div className="silk-scroll mx-auto mt-9 h-64 max-w-xl rounded-3xl px-5 py-2" dir="rtl">
+            {scrollRows.map((n) => (
+              <div key={n} className="glass-pill my-3 flex items-center justify-between rounded-2xl px-5 py-3 text-sm">
+                <span>{t.scroll.row} {toFaNumber(n)}</span>
+                <span style={{ color: 'var(--accent-2)' }}>◆</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="status" className="mt-16 scroll-mt-32">
+        <div className="glass mx-auto max-w-2xl p-9 sm:p-12">
+          <h2 className="text-center text-2xl font-bold">{t.status.title}</h2>
+          <ul className="mt-8 space-y-4">
+            {t.status.items.map((item) => (
+              <li key={item} className="flex items-start gap-3">
+                <span
+                  aria-hidden
+                  className="mt-1 grid h-6 w-6 flex-none place-items-center rounded-full text-xs font-bold text-white"
+                  style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent-2))' }}
+                >
+                  ✓
+                </span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    </>
+  );
+}
+
+function Splash() {
+  return (
+    <section className="glass mx-auto mt-10 max-w-sm px-8 py-12 text-center">
+      <div className="flex justify-center">
+        <LogoMark className="h-16 w-16" />
+      </div>
+      <p className="mt-5 text-sm" style={{ color: 'var(--muted)' }}>{t.common.loading}</p>
+    </section>
+  );
+}
+
+export default function App() {
+  const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [auth, setAuth] = useState<AuthState>({ loading: true, setupNeeded: false, user: null });
+  const path = currentPath();
+  const segments = path.split('/').filter(Boolean);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('sc-theme', theme);
+    } catch {
+      /* ذخیره‌سازی در دسترس نیست */
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    let alive = true;
+    api
+      .state()
+      .then((res) => {
+        if (alive) setAuth({ loading: false, setupNeeded: res.setupNeeded, user: res.user });
+      })
+      .catch(() => {
+        if (alive) setAuth({ loading: false, setupNeeded: false, user: null });
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // گارد مسیر: هدایت بر اساس وضعیت نشست
+  useEffect(() => {
+    if (auth.loading) return;
+    const isPublic = segments[0] === 'invite' || segments[0] === 'reset-password' || path === '/403' || path === '/500';
+    if (isPublic) return;
+    if (auth.setupNeeded && !auth.user) {
+      if (path !== '/setup') window.location.replace('/setup');
+      return;
+    }
+    if (!auth.user) {
+      if (path !== '/login') window.location.replace('/login');
+      return;
+    }
+    if (path === '/login' || path === '/setup') window.location.replace('/');
+  }, [auth, path, segments]);
+
+  const toggleTheme = () => setTheme((th) => (th === 'dark' ? 'light' : 'dark'));
+  const navHref = (id: string) => (path === '/' ? `#${id}` : `/#${id}`);
+  const onAuthed = (user: PublicUser) => setAuth({ loading: false, setupNeeded: false, user });
+  const onMeUpdated = (user: PublicUser) => setAuth((a) => ({ ...a, user }));
+  const logout = async () => {
+    await api.logout().catch(() => undefined);
+    window.location.href = '/login';
+  };
+
+  let content: ReactNode;
+  if (segments[0] === 'invite' && segments[1]) {
+    content = <InvitePage token={segments[1]} onAuthed={onAuthed} />;
+  } else if (segments[0] === 'reset-password' && segments[1]) {
+    content = <ResetPage token={segments[1]} />;
+  } else if (path === '/403') {
+    content = <ErrorSection code="403" />;
+  } else if (path === '/500') {
+    content = <ErrorSection code="500" />;
+  } else if (auth.loading) {
+    content = <Splash />;
+  } else if (auth.setupNeeded && !auth.user) {
+    content = path === '/setup' ? <SetupPage onAuthed={onAuthed} /> : <Splash />;
+  } else if (!auth.user) {
+    content = path === '/login' ? <LoginPage onAuthed={onAuthed} /> : <Splash />;
+  } else if (segments[0] === 'profile' && segments[1]) {
+    content = <ProfilePage id={segments[1]} me={auth.user} onMeUpdated={onMeUpdated} />;
+  } else if (segments[0] === 'users') {
+    content = <UsersPage me={auth.user} />;
+  } else if (segments[0] === 'admin') {
+    content = auth.user.role === 'admin' ? <AdminPage me={auth.user} /> : <ErrorSection code="403" />;
+  } else if (path === '/' || path === '/login' || path === '/setup') {
+    content = <HomeSections />;
+  } else {
+    content = <ErrorSection code="404" />;
+  }
 
   return (
     <div className="min-h-screen font-sans">
-      <Header theme={theme} onToggleTheme={toggleTheme} navHref={navHref} />
-
+      <Header theme={theme} onToggleTheme={toggleTheme} navHref={navHref} user={auth.user} onLogout={() => void logout()} />
       <main id="top" className="mx-auto w-[min(1180px,calc(100%-2rem))]">
-        {route !== 'home' ? (
-          <ErrorSection code={route} />
-        ) : (
-          <>
-            {/* ---------- هیرو ---------- */}
-            <section className="glass mt-10 px-8 py-14 text-center sm:px-14">
-              <span
-                className="glass-pill inline-block rounded-full px-4 py-1 text-xs font-bold"
-                style={{ color: 'var(--accent-2)' }}
-              >
-                {t.hero.badge}
-              </span>
-              <h1 className="mx-auto mt-6 max-w-2xl text-3xl font-bold leading-snug sm:text-4xl">
-                {t.hero.title}
-              </h1>
-              <p className="mx-auto mt-5 max-w-2xl text-base" style={{ color: 'var(--muted)' }}>
-                {t.hero.desc}
-              </p>
-              <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
-                <a
-                  href="#features"
-                  className="rounded-full px-7 py-3 font-bold text-white shadow-lg transition hover:opacity-90"
-                  style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent-2))' }}
-                >
-                  {t.hero.ctaFeatures}
-                </a>
-                <a href="#design" className="glass-pill rounded-full px-7 py-3 font-bold transition hover:opacity-80">
-                  {t.hero.ctaDesign}
-                </a>
-              </div>
-              <p className="mt-8 text-sm" style={{ color: 'var(--muted)' }}>
-                {t.hero.todayLabel}: {toFaDate()}
-              </p>
-            </section>
-
-            {/* ---------- قابلیت‌های آینده ---------- */}
-            <section id="features" className="mt-16 scroll-mt-32">
-              <h2 className="mb-8 text-center text-2xl font-bold">{t.features.title}</h2>
-              <div className="grid gap-8 md:grid-cols-3">
-                {t.features.items.map((item) => (
-                  <article key={item.title} className="glass p-8 transition hover:-translate-y-1">
-                    <div style={{ color: 'var(--accent-2)' }}>
-                      <FeatureIcon icon={item.icon} />
-                    </div>
-                    <h3 className="mt-5 text-lg font-bold">{item.title}</h3>
-                    <p className="mt-3 text-sm" style={{ color: 'var(--muted)' }}>
-                      {item.desc}
-                    </p>
-                  </article>
-                ))}
-              </div>
-            </section>
-
-            {/* ---------- ظاهر و فونت ---------- */}
-            <section id="design" className="mt-16 scroll-mt-32">
-              <h2 className="mb-8 text-center text-2xl font-bold">{t.design.title}</h2>
-              <div className="grid gap-8 md:grid-cols-2">
-                <article className="glass p-9">
-                  <h3 className="text-lg font-bold">{t.design.paletteTitle}</h3>
-                  <p className="mt-3 text-sm" style={{ color: 'var(--muted)' }}>
-                    {t.design.paletteDesc}
-                  </p>
-                  <div className="mt-7 flex flex-wrap gap-5">
-                    {swatches.map((s) => (
-                      <div key={s.label} className="text-center">
-                        <span
-                          aria-hidden
-                          className="mx-auto block h-12 w-12 rounded-full border border-white/20 shadow-inner"
-                          style={{ background: s.value }}
-                        />
-                        <span className="mt-2 block text-xs" style={{ color: 'var(--muted)' }}>
-                          {s.label}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </article>
-
-                <article className="glass p-9">
-                  <h3 className="text-lg font-bold">{t.design.fontsTitle}</h3>
-                  <p className="mt-3 text-sm" style={{ color: 'var(--muted)' }}>
-                    {t.design.fontsDesc}
-                  </p>
-                  <p className="mt-6 text-lg font-bold">{t.design.sampleFa}</p>
-                  <p className="mt-2 text-lg font-bold" dir="ltr" style={{ fontFamily: 'Inter, sans-serif' }}>
-                    {t.design.sampleEn}
-                  </p>
-                </article>
-              </div>
-            </section>
-
-            {/* ---------- اسکرول ابریشمی ---------- */}
-            <section id="scroll" className="mt-16 scroll-mt-32">
-              <div className="glass p-9 sm:p-12">
-                <h2 className="text-center text-2xl font-bold">{t.scroll.title}</h2>
-                <p className="mx-auto mt-4 max-w-md text-center text-sm" style={{ color: 'var(--muted)' }}>
-                  {t.scroll.desc}
-                </p>
-                <div className="silk-scroll mx-auto mt-9 h-64 max-w-xl rounded-3xl px-5 py-2" dir="rtl">
-                  {scrollRows.map((n) => (
-                    <div
-                      key={n}
-                      className="glass-pill my-3 flex items-center justify-between rounded-2xl px-5 py-3 text-sm"
-                    >
-                      <span>
-                        {t.scroll.row} {toFaNumber(n)}
-                      </span>
-                      <span style={{ color: 'var(--accent-2)' }}>◆</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </section>
-
-            {/* ---------- وضعیت گام ۱ ---------- */}
-            <section id="status" className="mt-16 scroll-mt-32">
-              <div className="glass mx-auto max-w-2xl p-9 sm:p-12">
-                <h2 className="text-center text-2xl font-bold">{t.status.title}</h2>
-                <ul className="mt-8 space-y-4">
-                  {t.status.items.map((item) => (
-                    <li key={item} className="flex items-start gap-3">
-                      <span
-                        aria-hidden
-                        className="mt-1 grid h-6 w-6 flex-none place-items-center rounded-full text-xs font-bold text-white"
-                        style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent-2))' }}
-                      >
-                        ✓
-                      </span>
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </section>
-          </>
-        )}
+        {content}
       </main>
-
       <Footer navHref={navHref} />
     </div>
   );
