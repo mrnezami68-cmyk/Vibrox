@@ -6,6 +6,11 @@ import { csrfGuard, loadUser } from './auth/middleware';
 import { authRoutes } from './auth/routes';
 import { userRoutes } from './users/routes';
 import { adminRoutes } from './admin/routes';
+import { projectsRoutes } from './projects/routes';
+import { phasesRoutes } from './projects/phases';
+import { tagsRoutes } from './projects/tags';
+import { filesRoutes } from './projects/files';
+import { messagesRoutes } from './projects/messages';
 
 /**
  * Worker تک‌ورودی برنامه.
@@ -17,7 +22,7 @@ import { adminRoutes } from './admin/routes';
 export class ProjectRoom extends DurableObject {
   async fetch(_request: Request): Promise<Response> {
     return Response.json(
-      { ok: false, step: 3, message: 'ProjectRoom در گام ۶ پیاده می‌شود.' },
+      { ok: false, step: 4, message: 'ProjectRoom در زیرگام ۴.۱ پیاده می‌شود.' },
       { status: 501 },
     );
   }
@@ -43,9 +48,14 @@ app.use('/api/*', loadUser);
 app.route('/api/auth', authRoutes);
 app.route('/api/users', userRoutes);
 app.route('/api/admin', adminRoutes);
+app.route('/api/projects', projectsRoutes);
+app.route('/api/projects', phasesRoutes);
+app.route('/api/projects', tagsRoutes);
+app.route('/api/projects', filesRoutes);
+app.route('/api/projects', messagesRoutes);
 
 app.get('/api/health', (c) =>
-  c.json({ ok: true, service: 'shared-canvas', step: 3, version: '0.1.0' }),
+  c.json({ ok: true, service: 'shared-canvas', step: 4, version: '0.1.0' }),
 );
 
 app.get('/api/health/bindings', (c) =>
@@ -62,7 +72,7 @@ app.get('/api/health/bindings', (c) =>
 /** فقط تعداد مهاجرت‌های اجراشده را برمی‌گرداند؛ هیچ داده کاربری را افشا نمی‌کند. */
 app.get('/api/health/db', async (c) => {
   const migrationsApplied = await ensureMigrations(c.env.DB);
-  return c.json({ ok: true, step: 3, migrationsApplied });
+  return c.json({ ok: true, step: 4, migrationsApplied });
 });
 
 

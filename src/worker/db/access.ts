@@ -34,6 +34,20 @@ export interface ProjectRow {
   created_by: string;
   created_at: string;
   updated_at: string;
+  goals: string;
+  need: string;
+  advantage: string;
+  market: string;
+  challenges: string;
+  risks: string;
+  deadline_at: string | null;
+  cost_estimate_amount: number | null;
+  cost_currency: string;
+  cost_note: string;
+  valuation_amount: number | null;
+  valuation_currency: string;
+  valuation_note: string;
+  valuation_at: string | null;
 }
 
 export interface SessionRow {
@@ -561,4 +575,581 @@ export async function listProjectsForUser(db: Db, userId: string): Promise<Proje
     .bind(userId)
     .all<ProjectRow>();
   return result.results;
+}
+
+/* ---------------- پروژه‌ها، شناسنامه، اعضا (گام ۴) ---------------- */
+
+export interface PhaseRow {
+  id: string;
+  project_id: string;
+  title: string;
+  goals: string;
+  estimated_days: number | null;
+  status: 'planned' | 'active' | 'done';
+  sort_order: number;
+  links_json: string;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProposalRow {
+  id: string;
+  project_id: string;
+  phase_id: string | null;
+  type: 'create' | 'edit' | 'delete';
+  proposed_by: string;
+  snapshot: string;
+  status: 'pending' | 'approved' | 'rejected';
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  reject_reason: string | null;
+  created_at: string;
+}
+
+export interface ProposalListRow extends ProposalRow {
+  proposer_name: string;
+  phase_title: string | null;
+}
+
+export interface TagExtRow {
+  id: string;
+  project_id: string;
+  name: string;
+  color: string | null;
+  created_at: string;
+  phases_count: number;
+}
+
+export interface PhaseFileMetaRow {
+  id: string;
+  phase_id: string;
+  project_id: string;
+  name: string;
+  size: number;
+  uploaded_by: string;
+  uploaded_by_name: string;
+  created_at: string;
+}
+
+export interface PhaseFileFullRow extends PhaseFileMetaRow {
+  content: Uint8Array;
+}
+
+export interface MessageExtRow {
+  id: string;
+  project_id: string;
+  phase_id: string | null;
+  user_id: string;
+  user_name: string;
+  has_avatar: number;
+  avatar_updated_at: string | null;
+  body: string;
+  created_at: string;
+  deleted_at: string | null;
+}
+
+export interface DashboardProjectRow extends ProjectRow {
+  my_role: string | null;
+  phases_total: number;
+  phases_done: number;
+}
+
+export interface MemberRow {
+  user_id: string;
+  name: string;
+  email: string;
+  role: string;
+  joined_at: string;
+  has_avatar: number;
+  avatar_updated_at: string | null;
+  skills: string;
+  last_login_at: string | null;
+  created_at: string;
+  stars: number;
+}
+
+export interface ProjectFields {
+  name?: string;
+  description?: string;
+  goals?: string;
+  need?: string;
+  advantage?: string;
+  market?: string;
+  challenges?: string;
+  risks?: string;
+  deadline_at?: string | null;
+  cost_estimate_amount?: number | null;
+  cost_currency?: string;
+  cost_note?: string;
+  valuation_amount?: number | null;
+  valuation_currency?: string;
+  valuation_note?: string;
+  valuation_at?: string | null;
+}
+
+export async function createProjectWithOwner(
+  db: Db,
+  project: ProjectRow,
+  ownerId: string,
+): Promise<void> {
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO projects (id, name, description, status, archived_at, created_by, created_at, updated_at,
+           goals, need, advantage, market, challenges, risks, deadline_at,
+           cost_estimate_amount, cost_currency, cost_note,
+           valuation_amount, valuation_currency, valuation_note, valuation_at)
+         VALUES (?, ?, ?, 'active', NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        project.id, project.name, project.description, project.created_by, project.created_at, project.updated_at,
+        project.goals, project.need, project.advantage, project.market, project.challenges, project.risks,
+        project.deadline_at, project.cost_estimate_amount, project.cost_currency, project.cost_note,
+        project.valuation_amount, project.valuation_currency, project.valuation_note, project.valuation_at,
+      ),
+    db
+      .prepare(`INSERT INTO project_members (project_id, user_id, role, joined_at) VALUES (?, ?, 'owner', ?)`)
+      .bind(project.id, ownerId, project.created_at),
+  ]);
+}
+
+export async function getProjectRow(db: Db, projectId: string): Promise<ProjectRow | null> {
+  return db.prepare(`SELECT * FROM projects WHERE id = ?`).bind(projectId).first<ProjectRow>();
+}
+
+export async function updateProjectFields(db: Db, projectId: string, fields: ProjectFields, now: string): Promise<void> {
+  const sets: string[] = [];
+  const binds: unknown[] = [];
+  const allowed: (keyof ProjectFields)[] = [
+    'name', 'description', 'goals', 'need', 'advantage', 'market', 'challenges', 'risks',
+    'deadline_at', 'cost_estimate_amount', 'cost_currency', 'cost_note',
+    'valuation_amount', 'valuation_currency', 'valuation_note', 'valuation_at',
+  ];
+  for (const key of allowed) {
+    if (fields[key] !== undefined) {
+      sets.push(`${key} = ?`);
+      binds.push(fields[key]);
+    }
+  }
+  if (sets.length === 0) return;
+  sets.push('updated_at = ?');
+  binds.push(now, projectId);
+  await db.prepare(`UPDATE projects SET ${sets.join(', ')} WHERE id = ?`).bind(...binds).run();
+}
+
+export async function setProjectArchived(db: Db, projectId: string, archivedAt: string | null, now: string): Promise<void> {
+  await db
+    .prepare(`UPDATE projects SET archived_at = ?, status = ?, updated_at = ? WHERE id = ?`)
+    .bind(archivedAt, archivedAt ? 'archived' : 'active', now, projectId)
+    .run();
+}
+
+export async function listProjectsForDashboard(
+  db: Db,
+  userId: string,
+  opts: { isSiteAdmin: boolean; archived: boolean | null; q: string | null },
+): Promise<DashboardProjectRow[]> {
+  const conditions: string[] = [];
+  const binds: unknown[] = [];
+  if (opts.archived === true) conditions.push('p.archived_at IS NOT NULL');
+  else if (opts.archived === false) conditions.push('p.archived_at IS NULL');
+  if (opts.q) {
+    conditions.push('instr(lower(p.name), lower(?)) > 0');
+    binds.push(opts.q);
+  }
+  const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+  const join = opts.isSiteAdmin
+    ? 'LEFT JOIN project_members pm ON pm.project_id = p.id AND pm.user_id = ?'
+    : 'INNER JOIN project_members pm ON pm.project_id = p.id AND pm.user_id = ?';
+  const result = await db
+    .prepare(
+      `SELECT p.*, pm.role AS my_role,
+              (SELECT COUNT(*) FROM phases ph WHERE ph.project_id = p.id) AS phases_total,
+              (SELECT COUNT(*) FROM phases ph WHERE ph.project_id = p.id AND ph.status = 'done') AS phases_done
+       FROM projects p
+       ${join}
+       ${where}
+       ORDER BY p.updated_at DESC`,
+    )
+    .bind(userId, ...binds)
+    .all<DashboardProjectRow>();
+  return result.results;
+}
+
+export interface MemberSummaryRow {
+  project_id: string;
+  user_id: string;
+  name: string;
+  has_avatar: number;
+  avatar_updated_at: string | null;
+}
+
+export async function listMemberSummaries(db: Db, projectIds: string[]): Promise<MemberSummaryRow[]> {
+  if (projectIds.length === 0) return [];
+  const placeholders = projectIds.map(() => '?').join(', ');
+  const result = await db
+    .prepare(
+      `SELECT pm.project_id, u.id AS user_id, u.name, (u.avatar IS NOT NULL) AS has_avatar, u.avatar_updated_at
+       FROM project_members pm INNER JOIN users u ON u.id = pm.user_id
+       WHERE pm.project_id IN (${placeholders}) AND u.deleted_at IS NULL
+       ORDER BY pm.joined_at ASC`,
+    )
+    .bind(...projectIds)
+    .all<MemberSummaryRow>();
+  return result.results;
+}
+
+export async function getMembership(db: Db, projectId: string, userId: string): Promise<{ role: string; joined_at: string } | null> {
+  return db
+    .prepare(`SELECT role, joined_at FROM project_members WHERE project_id = ? AND user_id = ?`)
+    .bind(projectId, userId)
+    .first<{ role: string; joined_at: string }>();
+}
+
+export async function countOwners(db: Db, projectId: string): Promise<number> {
+  const row = await db
+    .prepare(`SELECT COUNT(*) AS n FROM project_members WHERE project_id = ? AND role = 'owner'`)
+    .bind(projectId)
+    .first<{ n: number }>();
+  return row?.n ?? 0;
+}
+
+export async function listMembers(db: Db, projectId: string): Promise<MemberRow[]> {
+  const result = await db
+    .prepare(
+      `SELECT pm.user_id, u.name, u.email, pm.role, pm.joined_at,
+              (u.avatar IS NOT NULL) AS has_avatar, u.avatar_updated_at, u.skills,
+              u.last_login_at, u.created_at,
+              (SELECT COUNT(*) FROM user_stars s WHERE s.to_user_id = u.id) AS stars
+       FROM project_members pm INNER JOIN users u ON u.id = pm.user_id
+       WHERE pm.project_id = ? AND u.deleted_at IS NULL
+       ORDER BY CASE pm.role WHEN 'owner' THEN 0 ELSE 1 END, pm.joined_at ASC`,
+    )
+    .bind(projectId)
+    .all<MemberRow>();
+  return result.results;
+}
+
+export async function addMember(db: Db, projectId: string, userId: string, role: string, now: string): Promise<void> {
+  await db
+    .prepare(`INSERT INTO project_members (project_id, user_id, role, joined_at) VALUES (?, ?, ?, ?)`)
+    .bind(projectId, userId, role, now)
+    .run();
+}
+
+export async function updateMemberRole(db: Db, projectId: string, userId: string, role: string): Promise<void> {
+  await db.prepare(`UPDATE project_members SET role = ? WHERE project_id = ? AND user_id = ?`).bind(role, projectId, userId).run();
+}
+
+export async function removeMember(db: Db, projectId: string, userId: string): Promise<void> {
+  await db.prepare(`DELETE FROM project_members WHERE project_id = ? AND user_id = ?`).bind(projectId, userId).run();
+}
+
+/* ---------------- فازها ---------------- */
+
+export async function createPhaseRow(db: Db, phase: PhaseRow): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO phases (id, project_id, title, goals, estimated_days, status, sort_order, links_json, created_by, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(phase.id, phase.project_id, phase.title, phase.goals, phase.estimated_days, phase.status, phase.sort_order, phase.links_json, phase.created_by, phase.created_at, phase.updated_at)
+    .run();
+}
+
+export async function getPhaseRow(db: Db, phaseId: string): Promise<PhaseRow | null> {
+  return db.prepare(`SELECT * FROM phases WHERE id = ?`).bind(phaseId).first<PhaseRow>();
+}
+
+export async function listPhases(db: Db, projectId: string): Promise<PhaseRow[]> {
+  const result = await db
+    .prepare(`SELECT * FROM phases WHERE project_id = ? ORDER BY sort_order ASC, created_at ASC`)
+    .bind(projectId)
+    .all<PhaseRow>();
+  return result.results;
+}
+
+export interface PhaseFieldValues {
+  title?: string;
+  goals?: string;
+  estimated_days?: number | null;
+  status?: 'planned' | 'active' | 'done';
+  sort_order?: number;
+  links_json?: string;
+}
+
+export async function updatePhaseRow(db: Db, phaseId: string, fields: PhaseFieldValues, now: string): Promise<void> {
+  const sets: string[] = [];
+  const binds: unknown[] = [];
+  const allowed: (keyof PhaseFieldValues)[] = ['title', 'goals', 'estimated_days', 'status', 'sort_order', 'links_json'];
+  for (const key of allowed) {
+    if (fields[key] !== undefined) {
+      sets.push(`${key} = ?`);
+      binds.push(fields[key]);
+    }
+  }
+  if (sets.length === 0) return;
+  sets.push('updated_at = ?');
+  binds.push(now, phaseId);
+  await db.prepare(`UPDATE phases SET ${sets.join(', ')} WHERE id = ?`).bind(...binds).run();
+}
+
+/** حذف آبشاری فاز: پیام‌ها، فایل‌ها، تگ‌ها، پیشنهادها و خودش — در یک بچ اتمیک. */
+export async function deletePhaseCascade(db: Db, phaseId: string): Promise<void> {
+  await db.batch([
+    db.prepare(`DELETE FROM messages WHERE phase_id = ?`).bind(phaseId),
+    db.prepare(`DELETE FROM phase_files WHERE phase_id = ?`).bind(phaseId),
+    db.prepare(`DELETE FROM phase_tags WHERE phase_id = ?`).bind(phaseId),
+    db.prepare(`DELETE FROM phase_change_proposals WHERE phase_id = ?`).bind(phaseId),
+    db.prepare(`DELETE FROM phases WHERE id = ?`).bind(phaseId),
+  ]);
+}
+
+export async function setPhaseTags(db: Db, phaseId: string, tagIds: string[]): Promise<void> {
+  const stmts = [db.prepare(`DELETE FROM phase_tags WHERE phase_id = ?`).bind(phaseId)];
+  for (const tagId of tagIds) {
+    stmts.push(db.prepare(`INSERT OR IGNORE INTO phase_tags (phase_id, tag_id) VALUES (?, ?)`).bind(phaseId, tagId));
+  }
+  await db.batch(stmts);
+}
+
+export interface PhaseTagJoinRow {
+  phase_id: string;
+  tag_id: string;
+  name: string;
+  color: string | null;
+}
+
+export async function listPhaseTags(db: Db, projectId: string): Promise<PhaseTagJoinRow[]> {
+  const result = await db
+    .prepare(
+      `SELECT pt.phase_id, pt.tag_id, t.name, t.color
+       FROM phase_tags pt
+       INNER JOIN tags t ON t.id = pt.tag_id
+       INNER JOIN phases ph ON ph.id = pt.phase_id
+       WHERE ph.project_id = ?`,
+    )
+    .bind(projectId)
+    .all<PhaseTagJoinRow>();
+  return result.results;
+}
+
+/* ---------------- پیشنهادهای تغییر فاز ---------------- */
+
+export async function createProposalRow(db: Db, proposal: ProposalRow): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO phase_change_proposals (id, project_id, phase_id, type, proposed_by, snapshot, status, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)`,
+    )
+    .bind(proposal.id, proposal.project_id, proposal.phase_id, proposal.type, proposal.proposed_by, proposal.snapshot, proposal.created_at)
+    .run();
+}
+
+export async function getProposalRow(db: Db, proposalId: string): Promise<ProposalRow | null> {
+  return db.prepare(`SELECT * FROM phase_change_proposals WHERE id = ?`).bind(proposalId).first<ProposalRow>();
+}
+
+export async function getPendingProposalForPhase(db: Db, phaseId: string): Promise<ProposalRow | null> {
+  return db
+    .prepare(
+      `SELECT * FROM phase_change_proposals WHERE phase_id = ? AND status = 'pending' AND type IN ('edit', 'delete') ORDER BY created_at DESC LIMIT 1`,
+    )
+    .bind(phaseId)
+    .first<ProposalRow>();
+}
+
+export async function listProposals(
+  db: Db,
+  projectId: string,
+  opts: { onlyUserId?: string; status?: string },
+): Promise<ProposalListRow[]> {
+  const conditions = ['pr.project_id = ?'];
+  const binds: unknown[] = [projectId];
+  if (opts.onlyUserId) {
+    conditions.push('pr.proposed_by = ?');
+    binds.push(opts.onlyUserId);
+  }
+  if (opts.status) {
+    conditions.push('pr.status = ?');
+    binds.push(opts.status);
+  }
+  const result = await db
+    .prepare(
+      `SELECT pr.*, u.name AS proposer_name, ph.title AS phase_title
+       FROM phase_change_proposals pr
+       INNER JOIN users u ON u.id = pr.proposed_by
+       LEFT JOIN phases ph ON ph.id = pr.phase_id
+       WHERE ${conditions.join(' AND ')}
+       ORDER BY CASE pr.status WHEN 'pending' THEN 0 ELSE 1 END, pr.created_at DESC
+       LIMIT 100`,
+    )
+    .bind(...binds)
+    .all<ProposalListRow>();
+  return result.results;
+}
+
+export async function updateProposalReview(
+  db: Db,
+  proposalId: string,
+  status: 'approved' | 'rejected',
+  reviewedBy: string,
+  reviewedAt: string,
+  rejectReason: string | null,
+): Promise<void> {
+  await db
+    .prepare(`UPDATE phase_change_proposals SET status = ?, reviewed_by = ?, reviewed_at = ?, reject_reason = ? WHERE id = ?`)
+    .bind(status, reviewedBy, reviewedAt, rejectReason, proposalId)
+    .run();
+}
+
+/* ---------------- تگ‌ها ---------------- */
+
+export async function createTagRow(db: Db, tag: { id: string; project_id: string; name: string; color: string | null; created_at: string }): Promise<void> {
+  await db
+    .prepare(`INSERT INTO tags (id, project_id, name, color, created_at) VALUES (?, ?, ?, ?, ?)`)
+    .bind(tag.id, tag.project_id, tag.name, tag.color, tag.created_at)
+    .run();
+}
+
+export async function listTags(db: Db, projectId: string): Promise<TagExtRow[]> {
+  const result = await db
+    .prepare(
+      `SELECT t.*, (SELECT COUNT(*) FROM phase_tags pt WHERE pt.tag_id = t.id) AS phases_count
+       FROM tags t WHERE t.project_id = ? ORDER BY t.name COLLATE NOCASE ASC`,
+    )
+    .bind(projectId)
+    .all<TagExtRow>();
+  return result.results;
+}
+
+export async function getTagRow(db: Db, tagId: string): Promise<TagExtRow | null> {
+  const row = await db
+    .prepare(
+      `SELECT t.*, (SELECT COUNT(*) FROM phase_tags pt WHERE pt.tag_id = t.id) AS phases_count FROM tags t WHERE t.id = ?`,
+    )
+    .bind(tagId)
+    .first<TagExtRow>();
+  return row;
+}
+
+export async function updateTagRow(db: Db, tagId: string, name: string, color: string | null): Promise<void> {
+  await db.prepare(`UPDATE tags SET name = ?, color = ? WHERE id = ?`).bind(name, color, tagId).run();
+}
+
+export async function deleteTagCascade(db: Db, tagId: string): Promise<void> {
+  await db.batch([
+    db.prepare(`DELETE FROM phase_tags WHERE tag_id = ?`).bind(tagId),
+    db.prepare(`DELETE FROM card_tags WHERE tag_id = ?`).bind(tagId),
+    db.prepare(`DELETE FROM tags WHERE id = ?`).bind(tagId),
+  ]);
+}
+
+/* ---------------- فایل‌های فاز ---------------- */
+
+export async function createPhaseFileRow(
+  db: Db,
+  file: { id: string; phase_id: string; project_id: string; name: string; size: number; content: Uint8Array; uploaded_by: string; created_at: string },
+): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO phase_files (id, phase_id, project_id, name, size, content, uploaded_by, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(file.id, file.phase_id, file.project_id, file.name, file.size, file.content, file.uploaded_by, file.created_at)
+    .run();
+}
+
+export async function listPhaseFiles(db: Db, phaseId: string): Promise<PhaseFileMetaRow[]> {
+  const result = await db
+    .prepare(
+      `SELECT f.id, f.phase_id, f.project_id, f.name, f.size, f.uploaded_by, u.name AS uploaded_by_name, f.created_at
+       FROM phase_files f INNER JOIN users u ON u.id = f.uploaded_by
+       WHERE f.phase_id = ?
+       ORDER BY f.created_at ASC`,
+    )
+    .bind(phaseId)
+    .all<PhaseFileMetaRow>();
+  return result.results;
+}
+
+export async function getPhaseFileRow(db: Db, fileId: string): Promise<PhaseFileFullRow | null> {
+  const row = await db
+    .prepare(
+      `SELECT f.id, f.phase_id, f.project_id, f.name, f.size, f.uploaded_by, u.name AS uploaded_by_name, f.created_at, f.content
+       FROM phase_files f INNER JOIN users u ON u.id = f.uploaded_by
+       WHERE f.id = ?`,
+    )
+    .bind(fileId)
+    .first<PhaseFileFullRow>();
+  return row;
+}
+
+export async function deletePhaseFileRow(db: Db, fileId: string): Promise<void> {
+  await db.prepare(`DELETE FROM phase_files WHERE id = ?`).bind(fileId).run();
+}
+
+/* ---------------- پیام‌ها ---------------- */
+
+export async function listMessages(
+  db: Db,
+  projectId: string,
+  phaseId: string | null,
+  after: string | null,
+  limit: number,
+): Promise<MessageExtRow[]> {
+  const conditions = ['m.project_id = ?'];
+  const binds: unknown[] = [projectId];
+  if (phaseId) {
+    conditions.push('m.phase_id = ?');
+    binds.push(phaseId);
+  } else {
+    conditions.push('m.phase_id IS NULL');
+  }
+  if (after) {
+    conditions.push('m.created_at > ?');
+    binds.push(after);
+  }
+  const result = await db
+    .prepare(
+      `SELECT m.id, m.project_id, m.phase_id, m.user_id, u.name AS user_name,
+              (u.avatar IS NOT NULL) AS has_avatar, u.avatar_updated_at,
+              m.body, m.created_at, m.deleted_at
+       FROM messages m INNER JOIN users u ON u.id = m.user_id
+       WHERE ${conditions.join(' AND ')}
+       ORDER BY m.created_at ASC
+       LIMIT ?`,
+    )
+    .bind(...binds, limit)
+    .all<MessageExtRow>();
+  return result.results;
+}
+
+export async function createMessageRow(
+  db: Db,
+  msg: { id: string; project_id: string; phase_id: string | null; user_id: string; body: string; created_at: string },
+): Promise<void> {
+  await db
+    .prepare(`INSERT INTO messages (id, project_id, phase_id, user_id, body, created_at) VALUES (?, ?, ?, ?, ?, ?)`)
+    .bind(msg.id, msg.project_id, msg.phase_id, msg.user_id, msg.body, msg.created_at)
+    .run();
+}
+
+export async function getMessageRow(db: Db, messageId: string): Promise<MessageExtRow | null> {
+  const row = await db
+    .prepare(
+      `SELECT m.id, m.project_id, m.phase_id, m.user_id, u.name AS user_name,
+              (u.avatar IS NOT NULL) AS has_avatar, u.avatar_updated_at,
+              m.body, m.created_at, m.deleted_at
+       FROM messages m INNER JOIN users u ON u.id = m.user_id
+       WHERE m.id = ?`,
+    )
+    .bind(messageId)
+    .first<MessageExtRow>();
+  return row;
+}
+
+export async function softDeleteMessage(db: Db, messageId: string, now: string): Promise<void> {
+  await db.prepare(`UPDATE messages SET deleted_at = ? WHERE id = ?`).bind(now, messageId).run();
 }

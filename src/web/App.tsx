@@ -7,6 +7,7 @@ import type { ErrorCode } from './i18n/fa';
 import { Avatar } from './ui';
 import { InvitePage, LoginPage, ResetPage, SetupPage } from './pages/AuthPages';
 import { AdminPage, ProfilePage, UsersPage } from './pages/AppPages';
+import { ProjectPage, ProjectsPage } from './pages/ProjectPages';
 
 type Theme = 'dark' | 'light';
 
@@ -51,45 +52,6 @@ function LogoMark({ className = 'h-11 w-11' }: { className?: string }) {
         transform="rotate(-18 24 24)"
       />
       <path d="M10 11 L24 39 L38 11 L31.5 11 L24 27.5 L16.5 11 Z" fill={`url(#${gradId})`} />
-    </svg>
-  );
-}
-
-function FeatureIcon({ icon }: { icon: string }) {
-  const common = {
-    viewBox: '0 0 24 24',
-    fill: 'none',
-    stroke: 'currentColor',
-    strokeWidth: 1.7,
-    strokeLinecap: 'round' as const,
-    strokeLinejoin: 'round' as const,
-    className: 'h-9 w-9',
-    'aria-hidden': true,
-  };
-  if (icon === 'chat') {
-    return (
-      <svg {...common}>
-        <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5Z" />
-        <circle cx="8.3" cy="11.5" r="1" fill="currentColor" stroke="none" />
-        <circle cx="12" cy="11.5" r="1" fill="currentColor" stroke="none" />
-        <circle cx="15.7" cy="11.5" r="1" fill="currentColor" stroke="none" />
-      </svg>
-    );
-  }
-  if (icon === 'dossier') {
-    return (
-      <svg {...common}>
-        <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
-        <path d="M3 10h18" />
-      </svg>
-    );
-  }
-  return (
-    <svg {...common}>
-      <circle cx="6" cy="6" r="2.6" />
-      <circle cx="18" cy="8" r="2.6" />
-      <circle cx="10" cy="18" r="2.6" />
-      <path d="M8.4 7.1 15.5 7.7M7.1 8.4 9 15.5M16.1 10.2 12 16.1" />
     </svg>
   );
 }
@@ -177,13 +139,11 @@ function UserMenu({ user, onLogout }: { user: PublicUser; onLogout: () => void }
 function Header({
   theme,
   onToggleTheme,
-  navHref,
   user,
   onLogout,
 }: {
   theme: Theme;
   onToggleTheme: () => void;
-  navHref: (id: string) => string;
   user: PublicUser | null;
   onLogout: () => void;
 }) {
@@ -205,16 +165,11 @@ function Header({
 
         {user ? (
           <nav className="mx-auto hidden flex-wrap items-center gap-2 text-sm lg:flex">
-            {[
-              [t.nav.features, 'features'],
-              [t.nav.design, 'design'],
-              [t.nav.scroll, 'scroll'],
-              [t.nav.status, 'status'],
-            ].map(([label, id]) => (
-              <a key={id} href={navHref(id)} className="glass-pill rounded-full px-4 py-1.5 transition hover:opacity-80">
-                {label}
-              </a>
-            ))}
+            <a href="/" className="glass-pill rounded-full px-4 py-1.5 transition hover:opacity-80">{t.nav.dashboard}</a>
+            <a href="/users" className="glass-pill rounded-full px-4 py-1.5 transition hover:opacity-80">{t.menu.members}</a>
+            {user.role === 'admin' ? (
+              <a href="/admin" className="glass-pill rounded-full px-4 py-1.5 transition hover:opacity-80">{t.menu.admin}</a>
+            ) : null}
           </nav>
         ) : (
           <span className="mx-auto hidden lg:block" />
@@ -252,16 +207,11 @@ function Header({
             {user ? <UserMenuItems user={user} onLogout={onLogout} onNavigate={closeMenu} /> : null}
             {user ? (
               <nav className="mt-5 grid grid-cols-2 gap-2">
-                {[
-                  [t.nav.features, 'features'],
-                  [t.nav.design, 'design'],
-                  [t.nav.scroll, 'scroll'],
-                  [t.nav.status, 'status'],
-                ].map(([label, id]) => (
-                  <a key={id} href={navHref(id)} onClick={closeMenu} className="glass-pill rounded-full px-4 py-2 text-center text-sm font-bold transition hover:opacity-80">
-                    {label}
-                  </a>
-                ))}
+                <a href="/" onClick={closeMenu} className="glass-pill rounded-full px-4 py-2 text-center text-sm font-bold transition hover:opacity-80">{t.nav.dashboard}</a>
+                <a href="/users" onClick={closeMenu} className="glass-pill rounded-full px-4 py-2 text-center text-sm font-bold transition hover:opacity-80">{t.menu.members}</a>
+                {user.role === 'admin' ? (
+                  <a href="/admin" onClick={closeMenu} className="glass-pill rounded-full px-4 py-2 text-center text-sm font-bold transition hover:opacity-80">{t.menu.admin}</a>
+                ) : null}
               </nav>
             ) : null}
             <div
@@ -285,7 +235,7 @@ function Header({
   );
 }
 
-function Footer({ navHref }: { navHref: (id: string) => string }) {
+function Footer({ user }: { user: PublicUser | null }) {
   return (
     <footer className="mx-auto mt-20 w-[min(1180px,calc(100%-2rem))] pb-10">
       <div className="glass px-8 py-10">
@@ -303,10 +253,11 @@ function Footer({ navHref }: { navHref: (id: string) => string }) {
           <nav>
             <h3 className="font-bold">{t.footer.linksTitle}</h3>
             <ul className="mt-4 space-y-2.5 text-sm" style={{ color: 'var(--muted)' }}>
-              <li><a className="transition hover:opacity-80" href={navHref('features')}>{t.nav.features}</a></li>
-              <li><a className="transition hover:opacity-80" href={navHref('design')}>{t.nav.design}</a></li>
-              <li><a className="transition hover:opacity-80" href={navHref('scroll')}>{t.nav.scroll}</a></li>
-              <li><a className="transition hover:opacity-80" href={navHref('status')}>{t.nav.status}</a></li>
+              <li><a className="transition hover:opacity-80" href="/">{t.nav.dashboard}</a></li>
+              <li><a className="transition hover:opacity-80" href="/users">{t.menu.members}</a></li>
+              {user?.role === 'admin' ? (
+                <li><a className="transition hover:opacity-80" href="/admin">{t.menu.admin}</a></li>
+              ) : null}
             </ul>
           </nav>
 
@@ -396,119 +347,6 @@ function ErrorSection({ code }: { code: ErrorCode }) {
   );
 }
 
-function HomeSections() {
-  const scrollRows = Array.from({ length: 24 }, (_, i) => i + 1);
-  const swatches = [
-    { label: t.design.swatches[0], value: 'var(--accent)' },
-    { label: t.design.swatches[1], value: 'var(--accent-2)' },
-    { label: t.design.swatches[2], value: 'var(--accent-3)' },
-    { label: t.design.swatches[3], value: 'var(--blue)' },
-    { label: t.design.swatches[4], value: 'var(--text)' },
-    { label: t.design.swatches[5], value: 'var(--muted)' },
-  ];
-  return (
-    <>
-      <section className="glass mt-10 px-8 py-14 text-center sm:px-14">
-        <span className="glass-pill inline-block rounded-full px-4 py-1 text-xs font-bold" style={{ color: 'var(--accent-2)' }}>
-          {t.hero.badge}
-        </span>
-        <h1 className="mx-auto mt-6 max-w-2xl text-3xl font-bold leading-snug sm:text-4xl">{t.hero.title}</h1>
-        <p className="mx-auto mt-5 max-w-2xl text-base" style={{ color: 'var(--muted)' }}>{t.hero.desc}</p>
-        <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
-          <a
-            href="#features"
-            className="rounded-full px-7 py-3 font-bold text-white shadow-lg transition hover:opacity-90"
-            style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent-2))' }}
-          >
-            {t.hero.ctaFeatures}
-          </a>
-          <a href="#design" className="glass-pill rounded-full px-7 py-3 font-bold transition hover:opacity-80">
-            {t.hero.ctaDesign}
-          </a>
-        </div>
-        <p className="mt-8 text-sm" style={{ color: 'var(--muted)' }}>
-          {t.hero.todayLabel}: {toFaDate()}
-        </p>
-      </section>
-
-      <section id="features" className="mt-16 scroll-mt-32">
-        <h2 className="mb-8 text-center text-2xl font-bold">{t.features.title}</h2>
-        <div className="grid gap-8 md:grid-cols-3">
-          {t.features.items.map((item) => (
-            <article key={item.title} className="glass p-8 transition hover:-translate-y-1">
-              <div style={{ color: 'var(--accent-2)' }}>
-                <FeatureIcon icon={item.icon} />
-              </div>
-              <h3 className="mt-5 text-lg font-bold">{item.title}</h3>
-              <p className="mt-3 text-sm" style={{ color: 'var(--muted)' }}>{item.desc}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section id="design" className="mt-16 scroll-mt-32">
-        <h2 className="mb-8 text-center text-2xl font-bold">{t.design.title}</h2>
-        <div className="grid gap-8 md:grid-cols-2">
-          <article className="glass p-9">
-            <h3 className="text-lg font-bold">{t.design.paletteTitle}</h3>
-            <p className="mt-3 text-sm" style={{ color: 'var(--muted)' }}>{t.design.paletteDesc}</p>
-            <div className="mt-7 flex flex-wrap gap-5">
-              {swatches.map((s) => (
-                <div key={s.label} className="text-center">
-                  <span aria-hidden className="mx-auto block h-12 w-12 rounded-full border border-white/20 shadow-inner" style={{ background: s.value }} />
-                  <span className="mt-2 block text-xs" style={{ color: 'var(--muted)' }}>{s.label}</span>
-                </div>
-              ))}
-            </div>
-          </article>
-
-          <article className="glass p-9">
-            <h3 className="text-lg font-bold">{t.design.fontsTitle}</h3>
-            <p className="mt-3 text-sm" style={{ color: 'var(--muted)' }}>{t.design.fontsDesc}</p>
-            <p className="mt-6 text-lg font-bold">{t.design.sampleFa}</p>
-            <p className="mt-2 text-lg font-bold" dir="ltr" style={{ fontFamily: 'Inter, sans-serif' }}>{t.design.sampleEn}</p>
-          </article>
-        </div>
-      </section>
-
-      <section id="scroll" className="mt-16 scroll-mt-32">
-        <div className="glass p-9 sm:p-12">
-          <h2 className="text-center text-2xl font-bold">{t.scroll.title}</h2>
-          <p className="mx-auto mt-4 max-w-md text-center text-sm" style={{ color: 'var(--muted)' }}>{t.scroll.desc}</p>
-          <div className="silk-scroll mx-auto mt-9 h-64 max-w-xl rounded-3xl px-5 py-2" dir="rtl">
-            {scrollRows.map((n) => (
-              <div key={n} className="glass-pill my-3 flex items-center justify-between rounded-2xl px-5 py-3 text-sm">
-                <span>{t.scroll.row} {toFaNumber(n)}</span>
-                <span style={{ color: 'var(--accent-2)' }}>◆</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="status" className="mt-16 scroll-mt-32">
-        <div className="glass mx-auto max-w-2xl p-9 sm:p-12">
-          <h2 className="text-center text-2xl font-bold">{t.status.title}</h2>
-          <ul className="mt-8 space-y-4">
-            {t.status.items.map((item) => (
-              <li key={item} className="flex items-start gap-3">
-                <span
-                  aria-hidden
-                  className="mt-1 grid h-6 w-6 flex-none place-items-center rounded-full text-xs font-bold text-white"
-                  style={{ background: 'linear-gradient(135deg, var(--accent), var(--accent-2))' }}
-                >
-                  ✓
-                </span>
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-    </>
-  );
-}
-
 function Splash() {
   return (
     <section className="glass mx-auto mt-10 max-w-sm px-8 py-12 text-center">
@@ -567,7 +405,6 @@ export default function App() {
   }, [auth, path, segments]);
 
   const toggleTheme = () => setTheme((th) => (th === 'dark' ? 'light' : 'dark'));
-  const navHref = (id: string) => (path === '/' ? `#${id}` : `/#${id}`);
   const onAuthed = (user: PublicUser) => setAuth({ loading: false, setupNeeded: false, user });
   const onMeUpdated = (user: PublicUser) => setAuth((a) => ({ ...a, user }));
   const logout = async () => {
@@ -598,19 +435,21 @@ export default function App() {
     content = <UsersPage me={auth.user} />;
   } else if (segments[0] === 'admin') {
     content = auth.user.role === 'admin' ? <AdminPage me={auth.user} /> : <ErrorSection code="403" />;
+  } else if (segments[0] === 'projects' && segments[1]) {
+    content = <ProjectPage id={segments[1]} me={auth.user} />;
   } else if (path === '/' || path === '/login' || path === '/setup') {
-    content = <HomeSections />;
+    content = <ProjectsPage me={auth.user} />;
   } else {
     content = <ErrorSection code="404" />;
   }
 
   return (
     <div className="min-h-screen font-sans">
-      <Header theme={theme} onToggleTheme={toggleTheme} navHref={navHref} user={auth.user} onLogout={() => void logout()} />
+      <Header theme={theme} onToggleTheme={toggleTheme} user={auth.user} onLogout={() => void logout()} />
       <main id="top" className="mx-auto w-[min(1180px,calc(100%-2rem))]">
         {content}
       </main>
-      <Footer navHref={navHref} />
+      <Footer user={auth.user} />
     </div>
   );
 }

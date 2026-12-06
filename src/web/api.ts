@@ -51,6 +51,136 @@ export interface ProjectRole {
   role: string;
 }
 
+export interface ProjectPassport {
+  goals: string;
+  need: string;
+  advantage: string;
+  market: string;
+  challenges: string;
+  risks: string;
+}
+
+export interface ProjectMemberFull {
+  userId: string;
+  name: string;
+  email: string;
+  role: string;
+  joinedAt: string;
+  hasAvatar: boolean;
+  avatarUpdatedAt: string | null;
+  skills: string[];
+  stars: number;
+  lastLoginAt: string | null;
+  createdAt: string;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  description: string;
+  status: string;
+  archivedAt: string | null;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+  passport: ProjectPassport;
+  deadlineAt: string | null;
+  costEstimate: { amount: number | null; currency: string; note: string };
+  valuation: { amount: number | null; currency: string; note: string; at: string | null };
+  myRole: string;
+  progress: number;
+  phasesTotal: number;
+  phasesDone: number;
+  members?: ProjectMemberFull[];
+  memberSummaries?: { userId: string; name: string; hasAvatar: boolean; avatarUpdatedAt: string | null }[];
+}
+
+export interface PhaseLink {
+  title: string;
+  url: string;
+}
+
+export interface PhaseTagInfo {
+  id: string;
+  name: string;
+  color: string | null;
+}
+
+export interface PhaseFileInfo {
+  id: string;
+  phaseId: string;
+  name: string;
+  size: number;
+  uploadedBy: string;
+  uploadedByName: string;
+  createdAt: string;
+}
+
+export interface Phase {
+  id: string;
+  projectId: string;
+  title: string;
+  goals: string;
+  estimatedDays: number | null;
+  status: 'planned' | 'active' | 'done';
+  sortOrder: number;
+  links: PhaseLink[];
+  tags: PhaseTagInfo[];
+  files: PhaseFileInfo[];
+  pendingProposal: { id: string; type: string; proposedBy: string; proposerName: string; createdAt: string } | null;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PhaseInput {
+  title: string;
+  goals?: string;
+  estimatedDays?: number | null;
+  status?: 'planned' | 'active' | 'done';
+  sortOrder?: number;
+  links?: PhaseLink[];
+  tagIds?: string[];
+}
+
+export interface Proposal {
+  id: string;
+  projectId: string;
+  phaseId: string | null;
+  phaseTitle: string | null;
+  type: 'create' | 'edit' | 'delete';
+  proposedBy: string;
+  proposerName: string;
+  snapshot: Partial<PhaseInput>;
+  status: 'pending' | 'approved' | 'rejected';
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  rejectReason: string | null;
+  createdAt: string;
+}
+
+export interface ProjectTag {
+  id: string;
+  projectId: string;
+  name: string;
+  color: string | null;
+  phasesCount: number;
+  createdAt: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  projectId: string;
+  phaseId: string | null;
+  userId: string;
+  userName: string;
+  hasAvatar: boolean;
+  avatarUpdatedAt: string | null;
+  body: string;
+  deletedAt: string | null;
+  createdAt: string;
+}
+
 export class ApiError extends Error {
   readonly code: string;
   readonly status: number;
@@ -140,6 +270,94 @@ export const api = {
     }),
   adminDeleteInvite: (id: string) =>
     apiJson<{ ok: true }>(`/api/admin/invites/${id}`, { method: 'DELETE' }),
+  listProjects: (opts?: { status?: string; q?: string }) => {
+    const params = new URLSearchParams();
+    if (opts?.status) params.set('status', opts.status);
+    if (opts?.q) params.set('q', opts.q);
+    const qs = params.toString();
+    return apiJson<{ ok: true; projects: Project[] }>(`/api/projects${qs ? `?${qs}` : ''}`);
+  },
+  createProject: (body: Record<string, unknown>) =>
+    postJson<{ ok: true; project: Project }>('/api/projects', body),
+  getProject: (id: string) => apiJson<{ ok: true; project: Project }>(`/api/projects/${id}`),
+  updateProject: (id: string, body: Record<string, unknown>) =>
+    apiJson<{ ok: true; project: Project }>(`/api/projects/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+  archiveProject: (id: string) =>
+    postJson<{ ok: true; project: Project }>(`/api/projects/${id}/archive`, {}),
+  unarchiveProject: (id: string) =>
+    postJson<{ ok: true; project: Project }>(`/api/projects/${id}/unarchive`, {}),
+  projectMembers: (id: string) =>
+    apiJson<{ ok: true; members: ProjectMemberFull[] }>(`/api/projects/${id}/members`),
+  addProjectMember: (id: string, body: { userId: string; role: 'owner' | 'member' }) =>
+    postJson<{ ok: true; members: ProjectMemberFull[] }>(`/api/projects/${id}/members`, body),
+  updateProjectMemberRole: (id: string, userId: string, role: 'owner' | 'member') =>
+    apiJson<{ ok: true; members: ProjectMemberFull[] }>(`/api/projects/${id}/members/${userId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ role }),
+    }),
+  removeProjectMember: (id: string, userId: string) =>
+    apiJson<{ ok: true; members: ProjectMemberFull[] }>(`/api/projects/${id}/members/${userId}`, { method: 'DELETE' }),
+  listPhases: (projectId: string) =>
+    apiJson<{ ok: true; phases: Phase[] }>(`/api/projects/${projectId}/phases`),
+  createPhase: (projectId: string, body: PhaseInput) =>
+    postJson<{ ok: true; phase?: Phase; pending?: boolean; proposalId?: string }>(`/api/projects/${projectId}/phases`, body),
+  updatePhase: (projectId: string, phaseId: string, body: Partial<PhaseInput>) =>
+    apiJson<{ ok: true; phase?: Phase; pending?: boolean; proposalId?: string }>(
+      `/api/projects/${projectId}/phases/${phaseId}`,
+      { method: 'PUT', body: JSON.stringify(body) },
+    ),
+  deletePhase: (projectId: string, phaseId: string) =>
+    apiJson<{ ok: true; pending?: boolean }>(`/api/projects/${projectId}/phases/${phaseId}`, { method: 'DELETE' }),
+  listProposals: (projectId: string, status?: string) =>
+    apiJson<{ ok: true; proposals: Proposal[] }>(`/api/projects/${projectId}/proposals${status ? `?status=${status}` : ''}`),
+  approveProposal: (projectId: string, proposalId: string) =>
+    postJson<{ ok: true; proposal: Proposal | null }>(`/api/projects/${projectId}/proposals/${proposalId}/approve`, {}),
+  rejectProposal: (projectId: string, proposalId: string, reason?: string) =>
+    postJson<{ ok: true; proposal: Proposal | null }>(`/api/projects/${projectId}/proposals/${proposalId}/reject`, reason ? { reason } : {}),
+  listTags: (projectId: string) =>
+    apiJson<{ ok: true; tags: ProjectTag[] }>(`/api/projects/${projectId}/tags`),
+  createTag: (projectId: string, body: { name: string; color?: string | null }) =>
+    postJson<{ ok: true; tag: ProjectTag }>(`/api/projects/${projectId}/tags`, body),
+  deleteTag: (projectId: string, tagId: string) =>
+    apiJson<{ ok: true }>(`/api/projects/${projectId}/tags/${tagId}`, { method: 'DELETE' }),
+  assignPhaseTag: (projectId: string, phaseId: string, tagId: string) =>
+    postJson<{ ok: true; tagIds: string[] }>(`/api/projects/${projectId}/phases/${phaseId}/tags`, { tagId }),
+  unassignPhaseTag: (projectId: string, phaseId: string, tagId: string) =>
+    apiJson<{ ok: true; tagIds: string[] }>(`/api/projects/${projectId}/phases/${phaseId}/tags/${tagId}`, { method: 'DELETE' }),
+  listPhaseFiles: (projectId: string, phaseId: string) =>
+    apiJson<{ ok: true; files: PhaseFileInfo[] }>(`/api/projects/${projectId}/phases/${phaseId}/files`),
+  uploadPhaseFile: async (projectId: string, phaseId: string, file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    let response: Response;
+    try {
+      response = await fetch(`/api/projects/${projectId}/phases/${phaseId}/files`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        body: form,
+      });
+    } catch {
+      throw new ApiError('network', 0);
+    }
+    const data = (await response.json().catch(() => null)) as { error?: string } | null;
+    if (!response.ok) throw new ApiError(data?.error ?? 'internal', response.status);
+    return data as { ok: true; file: PhaseFileInfo };
+  },
+  deletePhaseFile: (projectId: string, phaseId: string, fileId: string) =>
+    apiJson<{ ok: true }>(`/api/projects/${projectId}/phases/${phaseId}/files/${fileId}`, { method: 'DELETE' }),
+  listMessages: (projectId: string, phaseId: string | null) =>
+    apiJson<{ ok: true; messages: ChatMessage[] }>(
+      `/api/projects/${projectId}/messages?limit=300${phaseId ? `&phaseId=${phaseId}` : ''}`,
+    ),
+  postMessage: (projectId: string, body: { body: string; phaseId?: string | null }) =>
+    postJson<{ ok: true; message: ChatMessage | null }>(`/api/projects/${projectId}/messages`, body),
+  deleteMessage: (projectId: string, messageId: string) =>
+    apiJson<{ ok: true }>(`/api/projects/${projectId}/messages/${messageId}`, { method: 'DELETE' }),
+  passportUrl: (projectId: string) => `/api/projects/${projectId}/passport.md`,
+  phaseExportUrl: (projectId: string, phaseId: string) =>
+    `/api/projects/${projectId}/phases/${phaseId}/export.md`,
+  phaseFileDownloadUrl: (projectId: string, phaseId: string, fileId: string) =>
+    `/api/projects/${projectId}/phases/${phaseId}/files/${fileId}/download`,
 };
 
 export type ApiErrorCode = keyof typeof import('./i18n/fa').fa.apiErrors | 'network';

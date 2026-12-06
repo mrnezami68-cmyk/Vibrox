@@ -67,3 +67,15 @@ export function errorText(code: string, messages: Record<string, string>, networ
   if (code === 'network') return networkMessage;
   return messages[code] ?? messages.internal ?? code;
 }
+
+const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+
+/** تبدیل ارقام لاتین به فارسی (برای شمارش معکوس دیجیتال). */
+export function faDigits(value: string | number): string {
+  return String(value).replace(/[0-9]/g, (d) => FA_DIGITS[Number(d)]);
+}
+
+/** عدد دورقمی فارسی با صفر ابتدایی — مثل ساعت دیجیتال. */
+export function faPad2(value: number): string {
+  return faDigits(String(value).padStart(2, '0'));
+}
