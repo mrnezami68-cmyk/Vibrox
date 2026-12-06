@@ -94,11 +94,62 @@ function FeatureIcon({ icon }: { icon: string }) {
   );
 }
 
+function UserMenuItems({
+  user,
+  onLogout,
+  onNavigate,
+}: {
+  user: PublicUser;
+  onLogout: () => void;
+  onNavigate?: () => void;
+}) {
+  const itemCls =
+    'glass-pill block rounded-full px-4 py-2 text-center text-sm font-bold transition hover:opacity-80';
+  const go = () => onNavigate?.();
+  return (
+    <>
+      <div className="flex items-center gap-3">
+        <Avatar userId={user.id} name={user.name} hasAvatar={user.hasAvatar} avatarUpdatedAt={user.avatarUpdatedAt} className="h-14 w-14 text-base" />
+        <div className="min-w-0">
+          <p className="truncate font-bold">{user.name}</p>
+          <p className="truncate text-xs" dir="ltr" style={{ color: 'var(--muted)', textAlign: 'inherit' }}>{user.email}</p>
+        </div>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2 text-xs">
+        <span className="glass-pill rounded-full px-3 py-1 font-bold" style={{ color: 'var(--accent-2)' }}>
+          {user.role === 'admin' ? t.menu.roleAdmin : t.menu.roleMember}
+        </span>
+        <span className="glass-pill rounded-full px-3 py-1 font-bold" style={{ color: 'var(--accent-3)' }}>
+          ★ {toFaNumber(user.stars)} {t.menu.stars}
+        </span>
+        <span className="glass-pill rounded-full px-3 py-1 font-mono" dir="ltr">
+          {user.id.slice(0, 8)}…
+        </span>
+      </div>
+      <nav className="mt-5 space-y-2">
+        <a href={`/profile/${user.id}`} className={itemCls} onClick={go}>{t.menu.profile}</a>
+        <a href={`/profile/${user.id}`} className={itemCls} onClick={go}>{t.menu.changePassword}</a>
+        <a href="/users" className={itemCls} onClick={go}>{t.menu.members}</a>
+        {user.role === 'admin' ? (
+          <a href="/admin" className={itemCls} onClick={go}>{t.menu.admin}</a>
+        ) : null}
+        <button
+          type="button"
+          className="w-full rounded-full px-4 py-2 text-sm font-bold text-white transition hover:opacity-90"
+          style={{ background: 'linear-gradient(135deg, var(--accent-3), var(--accent))' }}
+          onClick={onLogout}
+        >
+          {t.menu.logout}
+        </button>
+      </nav>
+    </>
+  );
+}
+
 function UserMenu({ user, onLogout }: { user: PublicUser; onLogout: () => void }) {
   const [open, setOpen] = useState(false);
-  const itemCls = 'glass-pill block rounded-full px-4 py-2 text-center text-sm font-bold transition hover:opacity-80';
   return (
-    <div className="relative">
+    <div className="relative hidden lg:block">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -115,40 +166,7 @@ function UserMenu({ user, onLogout }: { user: PublicUser; onLogout: () => void }
         <>
           <button type="button" aria-label={t.common.cancel} className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
           <div className="glass glass-menu animate-pop absolute end-0 z-50 mt-3 w-72 p-5" role="menu">
-            <div className="flex items-center gap-3">
-              <Avatar userId={user.id} name={user.name} hasAvatar={user.hasAvatar} avatarUpdatedAt={user.avatarUpdatedAt} className="h-14 w-14 text-base" />
-              <div className="min-w-0">
-                <p className="truncate font-bold">{user.name}</p>
-                <p className="truncate text-xs" dir="ltr" style={{ color: 'var(--muted)', textAlign: 'inherit' }}>{user.email}</p>
-              </div>
-            </div>
-            <div className="mt-4 flex flex-wrap gap-2 text-xs">
-              <span className="glass-pill rounded-full px-3 py-1 font-bold" style={{ color: 'var(--accent-2)' }}>
-                {user.role === 'admin' ? t.menu.roleAdmin : t.menu.roleMember}
-              </span>
-              <span className="glass-pill rounded-full px-3 py-1 font-bold" style={{ color: 'var(--accent-3)' }}>
-                ★ {toFaNumber(user.stars)} {t.menu.stars}
-              </span>
-              <span className="glass-pill rounded-full px-3 py-1 font-mono" dir="ltr">
-                {user.id.slice(0, 8)}…
-              </span>
-            </div>
-            <nav className="mt-5 space-y-2">
-              <a href={`/profile/${user.id}`} className={itemCls} onClick={() => setOpen(false)}>{t.menu.profile}</a>
-              <a href={`/profile/${user.id}`} className={itemCls} onClick={() => setOpen(false)}>{t.menu.changePassword}</a>
-              <a href="/users" className={itemCls} onClick={() => setOpen(false)}>{t.menu.members}</a>
-              {user.role === 'admin' ? (
-                <a href="/admin" className={itemCls} onClick={() => setOpen(false)}>{t.menu.admin}</a>
-              ) : null}
-              <button
-                type="button"
-                className="w-full rounded-full px-4 py-2 text-sm font-bold text-white transition hover:opacity-90"
-                style={{ background: 'linear-gradient(135deg, var(--accent-3), var(--accent))' }}
-                onClick={onLogout}
-              >
-                {t.menu.logout}
-              </button>
-            </nav>
+            <UserMenuItems user={user} onLogout={onLogout} onNavigate={() => setOpen(false)} />
           </div>
         </>
       ) : null}
@@ -169,21 +187,24 @@ function Header({
   user: PublicUser | null;
   onLogout: () => void;
 }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = () => setMenuOpen(false);
+  const themeBtnCls = 'glass-pill rounded-full px-4 py-2 text-sm font-bold transition hover:opacity-80';
   return (
     <header className="sticky top-4 z-50 mx-auto w-[min(1180px,calc(100%-2rem))]">
-      <div className="glass-header flex flex-wrap items-center gap-4 px-6 py-4">
+      <div className="glass-header flex items-center gap-3 px-4 py-3 sm:px-6 sm:py-4">
         <a href="/" className="flex items-center gap-3">
-          <LogoMark />
+          <LogoMark className="h-10 w-10 sm:h-11 sm:w-11" />
           <span>
             <span className="block text-base font-bold leading-6">{t.brand}</span>
-            <span className="block text-xs" style={{ color: 'var(--muted)' }}>
+            <span className="hidden text-xs sm:block" style={{ color: 'var(--muted)' }}>
               {t.brandSub}
             </span>
           </span>
         </a>
 
         {user ? (
-          <nav className="mx-auto flex flex-wrap items-center gap-2 text-sm">
+          <nav className="mx-auto hidden flex-wrap items-center gap-2 text-sm lg:flex">
             {[
               [t.nav.features, 'features'],
               [t.nav.design, 'design'],
@@ -196,20 +217,70 @@ function Header({
             ))}
           </nav>
         ) : (
-          <span className="mx-auto" />
+          <span className="mx-auto hidden lg:block" />
         )}
 
         <button
           type="button"
           onClick={onToggleTheme}
-          className="glass-pill rounded-full px-4 py-2 text-sm font-bold transition hover:opacity-80"
+          className={`${themeBtnCls} hidden lg:block`}
           aria-label={theme === 'dark' ? t.theme.toLight : t.theme.toDark}
         >
           {theme === 'dark' ? `☀️ ${t.theme.toLight}` : `🌙 ${t.theme.toDark}`}
         </button>
 
         {user ? <UserMenu user={user} onLogout={onLogout} /> : null}
+
+        {/* دکمه سه‌خط موبایل: هدر فشرده، همه جزئیات داخل پنل بازشونده */}
+        <button
+          type="button"
+          onClick={() => setMenuOpen((o) => !o)}
+          className="glass-pill ms-auto grid h-11 w-11 flex-none place-items-center rounded-full transition hover:opacity-80 lg:hidden"
+          aria-label={t.common.cancel}
+          aria-expanded={menuOpen}
+        >
+          <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
       </div>
+
+      {menuOpen ? (
+        <>
+          <button type="button" aria-label={t.common.cancel} className="fixed inset-0 z-40 cursor-default" onClick={closeMenu} />
+          <div className="glass glass-menu animate-pop absolute inset-x-0 top-full z-50 mt-2 max-h-[70vh] overflow-y-auto p-5 lg:hidden">
+            {user ? <UserMenuItems user={user} onLogout={onLogout} onNavigate={closeMenu} /> : null}
+            {user ? (
+              <nav className="mt-5 grid grid-cols-2 gap-2">
+                {[
+                  [t.nav.features, 'features'],
+                  [t.nav.design, 'design'],
+                  [t.nav.scroll, 'scroll'],
+                  [t.nav.status, 'status'],
+                ].map(([label, id]) => (
+                  <a key={id} href={navHref(id)} onClick={closeMenu} className="glass-pill rounded-full px-4 py-2 text-center text-sm font-bold transition hover:opacity-80">
+                    {label}
+                  </a>
+                ))}
+              </nav>
+            ) : null}
+            <div
+              className="mt-5 flex items-center justify-between border-t pt-4"
+              style={{ borderColor: 'var(--glass-border)' }}
+            >
+              <span className="text-sm font-bold">{theme === 'dark' ? t.theme.toLight : t.theme.toDark}</span>
+              <button
+                type="button"
+                onClick={onToggleTheme}
+                className={themeBtnCls}
+                aria-label={theme === 'dark' ? t.theme.toLight : t.theme.toDark}
+              >
+                {theme === 'dark' ? '☀️' : '🌙'}
+              </button>
+            </div>
+          </div>
+        </>
+      ) : null}
     </header>
   );
 }
