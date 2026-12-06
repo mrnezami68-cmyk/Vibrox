@@ -230,7 +230,10 @@ PUT /api/projects/:id/canvas  (بیرونی — بدون تغییر)
 - `.test-step41-ws.mjs`: **۲۸/۲۸** — صیانت زیرگام ۴.۱ (چت دست‌نخورده).
 - typecheck و build سبز.
 
-**چک زنده پس از استقرار (`2672986`):** باندل جدید `index-REBjhngl.js`،
+**چک زنده پس از استقرار (`2672986`):** باندل `index-DEQMZaCD.js` — راستی‌آزمایی
+محتوایی در بازبینی جامع: نشانه‌های `canvas_updated`/`canvas_changed`/`is-exporting`
+در چانک `CanvasPage-n9O7_pXL.js` و پیوند پویای `jspdf` تأیید شد (ارجاع اولیه به
+`index-REBjhngl.js` در پنجرهٔ استقرار گرفته شده بود و همین بازبینی آن را اصلاح کرد)،
 `/api/health` بدون تغییر (`step: 4`، `realtime: "ws"`)،
 `migrationsApplied: 4` (مهاجرت جدید نداشتیم)، `GET canvas` بدون نشست 401،
 و نبودن `jspdf` در HTML اصلی (تنبلی chunkهای خروجی).
