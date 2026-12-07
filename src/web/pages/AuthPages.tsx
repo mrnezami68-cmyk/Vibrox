@@ -139,7 +139,8 @@ export function LoginPage({ onAuthed }: { onAuthed: (user: PublicUser) => void }
     try {
       const res = await api.login({ email, password, rememberDays: days });
       onAuthed(res.user);
-      window.location.href = '/';
+      const next = new URLSearchParams(window.location.search).get('next');
+      window.location.href = next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
     } catch (err) {
       setError(toMessage(err));
     } finally {

@@ -31,7 +31,7 @@ function RoleBadge({ role }: { role: 'admin' | 'member' }) {
     );
   }
   return (
-    <span className="glass-pill inline-block rounded-full px-3 py-1 text-xs font-bold" style={{ color: 'var(--accent-2)' }}>
+    <span className="glass-pill inline-block rounded-full px-3 py-1 text-xs font-bold" style={{ color: 'var(--accent-2-ink)' }}>
       {t.menu.roleMember}
     </span>
   );
@@ -221,8 +221,8 @@ export function ProfilePage({
   if (error && !data) {
     return (
       <section className="glass mt-10 px-8 py-10 text-center">
-        <p role="alert">{error}</p>
-        <a href="/" className="mt-6 inline-block font-bold" style={{ color: 'var(--accent-2)' }}>
+        <h1 className="text-xl font-bold">{error}</h1>
+        <a href="/" className="mt-6 inline-block font-bold" style={{ color: 'var(--accent-2-ink)' }}>
           {t.admin.backToApp}
         </a>
       </section>
@@ -247,7 +247,7 @@ export function ProfilePage({
             <h1 className="text-2xl font-bold sm:text-3xl">{user.name}</h1>
             <div className="mt-3 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
               <RoleBadge role={user.role} />
-              <span className="glass-pill rounded-full px-3 py-1 text-xs font-bold" style={{ color: 'var(--accent-3)' }}>
+              <span className="glass-pill rounded-full px-3 py-1 text-xs font-bold" style={{ color: 'var(--accent-3-ink)' }}>
                 ★ {toFaNumber(stars)} {t.profile.starsReceived}
               </span>
             </div>
@@ -301,7 +301,7 @@ export function ProfilePage({
                 {projectRoles.map((r) => (
                   <li key={r.project_id} className="flex items-center justify-between gap-3">
                     <span>{r.project_name}</span>
-                    <span style={{ color: 'var(--accent-2)' }}>{r.role}</span>
+                    <span style={{ color: 'var(--accent-2-ink)' }}>{r.role}</span>
                   </li>
                 ))}
               </ul>
@@ -320,7 +320,7 @@ export function ProfilePage({
             <h2 className="text-sm font-bold" style={{ color: 'var(--muted)' }}>{t.profile.skills}</h2>
             <div className="mt-2 flex flex-wrap gap-2">
               {user.skills.map((s) => (
-                <span key={s} className="glass-pill rounded-full px-3 py-1 text-xs font-bold" style={{ color: 'var(--accent-2)' }}>
+                <span key={s} className="glass-pill rounded-full px-3 py-1 text-xs font-bold" style={{ color: 'var(--accent-2-ink)' }}>
                   {s}
                 </span>
               ))}
@@ -426,16 +426,16 @@ export function UsersPage({ me }: { me: PublicUser }) {
               <div className="min-w-0 flex-1">
                 <h2 className="truncate font-bold">
                   {u.name}
-                  {u.id === me.id ? <span style={{ color: 'var(--accent-2)' }}> ◆</span> : null}
+                  {u.id === me.id ? <span style={{ color: 'var(--accent-2-ink)' }}> ◆</span> : null}
                 </h2>
                 <div className="mt-1.5"><RoleBadge role={u.role} /></div>
               </div>
-              <span className="flex-none text-sm font-bold" style={{ color: 'var(--accent-3)' }}>★ {toFaNumber(u.stars)}</span>
+              <span className="flex-none text-sm font-bold" style={{ color: 'var(--accent-3-ink)' }}>★ {toFaNumber(u.stars)}</span>
             </div>
             {u.skills.length > 0 ? (
               <div className="mt-4 flex flex-wrap gap-1.5">
                 {u.skills.slice(0, 4).map((s) => (
-                  <span key={s} className="glass-pill rounded-full px-2.5 py-0.5 text-xs" style={{ color: 'var(--accent-2)' }}>{s}</span>
+                  <span key={s} className="glass-pill rounded-full px-2.5 py-0.5 text-xs" style={{ color: 'var(--accent-2-ink)' }}>{s}</span>
                 ))}
               </div>
             ) : null}
@@ -532,10 +532,10 @@ export function AdminPage({ me }: { me: PublicUser }) {
 
   const statusMeta = (status: InviteInfo['status']) =>
     status === 'open'
-      ? { label: t.admin.statusOpen, color: 'var(--accent-2)' }
+      ? { label: t.admin.statusOpen, color: 'var(--accent-2-ink)' }
       : status === 'used'
         ? { label: t.admin.statusUsed, color: 'var(--muted)' }
-        : { label: t.admin.statusExpired, color: 'var(--accent-3)' };
+        : { label: t.admin.statusExpired, color: 'var(--accent-3-ink)' };
 
   return (
     <section className="mt-10">
@@ -573,7 +573,7 @@ export function AdminPage({ me }: { me: PublicUser }) {
                   <div className="flex flex-wrap items-center gap-2">
                     <a href={`/profile/${u.id}`} className="font-bold hover:opacity-80">{u.name}</a>
                     <RoleBadge role={u.role} />
-                    <span className="text-xs font-bold" style={{ color: 'var(--accent-3)' }}>★ {toFaNumber(u.stars)}</span>
+                    <span className="text-xs font-bold" style={{ color: 'var(--accent-3-ink)' }}>★ {toFaNumber(u.stars)}</span>
                   </div>
                   <p className="mt-1 truncate text-sm" dir="ltr" style={{ color: 'var(--muted)', textAlign: 'inherit' }}>{u.email}</p>
                   <p className="mt-0.5 text-xs" style={{ color: 'var(--muted)' }}>
@@ -602,7 +602,7 @@ export function AdminPage({ me }: { me: PublicUser }) {
                         type="button"
                         onClick={() => setConfirmDeleteId(u.id)}
                         className="glass-pill rounded-full px-4 py-2 text-xs font-bold transition hover:opacity-80"
-                        style={{ color: 'var(--accent-3)' }}
+                        style={{ color: 'var(--accent-3-ink)' }}
                       >
                         {t.admin.deleteUser}
                       </button>
@@ -639,7 +639,7 @@ export function AdminPage({ me }: { me: PublicUser }) {
             </div>
             {createdInviteUrl ? (
               <div className="mt-5">
-                <p className="mb-2 text-sm" style={{ color: 'var(--accent-2)' }}>{t.admin.inviteCreated}</p>
+                <p className="mb-2 text-sm" style={{ color: 'var(--accent-2-ink)' }}>{t.admin.inviteCreated}</p>
                 <CopyBox text={createdInviteUrl} />
               </div>
             ) : null}
@@ -664,7 +664,7 @@ export function AdminPage({ me }: { me: PublicUser }) {
                     {meta.label}
                   </span>
                   {inv.status === 'open' ? (
-                    <button type="button" onClick={() => void revokeInvite(inv.id)} className="glass-pill rounded-full px-4 py-1.5 text-xs font-bold transition hover:opacity-80" style={{ color: 'var(--accent-3)' }}>
+                    <button type="button" onClick={() => void revokeInvite(inv.id)} className="glass-pill rounded-full px-4 py-1.5 text-xs font-bold transition hover:opacity-80" style={{ color: 'var(--accent-3-ink)' }}>
                       {t.admin.revoke}
                     </button>
                   ) : null}

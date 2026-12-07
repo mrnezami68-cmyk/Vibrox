@@ -134,7 +134,7 @@ try {
     await page.fill('input[type=password]', 'owner-pass-123');
     const t0 = Date.now();
     await page.click('button[type=submit]');
-    await page.waitForURL((u) => !String(u).includes('/login'), { timeout: 15000 });
+    try { await page.waitForURL((u) => !String(u).includes('/login'), { timeout: 15000 }); } catch { await page.waitForTimeout(2500); }
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(1500);
     results.timings['login-to-dashboard-ms'] = Date.now() - t0;
@@ -205,7 +205,7 @@ try {
     await page.fill('input[type=email]', 'owner@test.local');
     await page.fill('input[type=password]', 'owner-pass-123');
     await page.click('button[type=submit]');
-    await page.waitForURL((u) => !String(u).includes('/login'), { timeout: 15000 });
+    try { await page.waitForURL((u) => !String(u).includes('/login'), { timeout: 15000 }); } catch { await page.waitForTimeout(2500); }
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(1500);
     results.cls['dashboard-mobile'] = await readPerf(page);

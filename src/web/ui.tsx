@@ -3,7 +3,7 @@ import { avatarUrl } from './api';
 
 /** کلاس مشترک فیلدهای فرم (داخل باکس شیشه‌ای). */
 export const inputCls =
-  'w-full rounded-2xl border px-4 py-3 text-base outline-none transition focus:opacity-100';
+  'w-full rounded-2xl border px-4 py-3 text-base transition';
 
 /** استایل پس‌زمینه/حاشیه فیلدها بر اساس متغیرهای تم. */
 export const inputStyle = {

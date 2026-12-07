@@ -6,7 +6,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { AppEnv } from '../types';
-import type { PhaseRow } from '../db/access';
+import type { PhaseFileMetaRow, PhaseRow } from '../db/access';
 import {
   createPhaseRow,
   createProposalRow,
@@ -14,8 +14,8 @@ import {
   getPendingProposalForPhase,
   getPhaseRow,
   getProposalRow,
-  listPhaseFiles,
   listPhases,
+  listProjectPhaseFiles,
   listPhaseTags,
   listProposals,
   listTags,
@@ -115,9 +115,17 @@ async function buildPhaseDtos(c: { env: AppEnv['Bindings'] }, projectId: string,
   for (const pr of pending) {
     if (pr.phase_id && pr.type !== 'create') pendingByPhase.set(pr.phase_id, pr);
   }
+  // ممیزی PERF-UX (P-7): فایل‌های همهٔ فازها در یک کوئری به‌جای N+1.
+  const fileRows = await listProjectPhaseFiles(c.env.DB, projectId);
+  const filesByPhase = new Map<string, PhaseFileMetaRow[]>();
+  for (const f of fileRows) {
+    const list = filesByPhase.get(f.phase_id) ?? [];
+    list.push(f);
+    filesByPhase.set(f.phase_id, list);
+  }
   const dtos = [];
   for (const phase of phases) {
-    const files = await listPhaseFiles(c.env.DB, phase.id);
+    const files = filesByPhase.get(phase.id) ?? [];
     const pr = pendingByPhase.get(phase.id);
     const showPending = pr && (canManage || pr.proposed_by === viewerId);
     dtos.push(

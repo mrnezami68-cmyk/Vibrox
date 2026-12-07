@@ -77,7 +77,7 @@ function RolePill({ myRole }: { myRole: string }) {
   return (
     <span
       className="glass-pill inline-block rounded-full px-3 py-1 text-xs font-bold"
-      style={{ color: isOwner ? 'var(--accent-2)' : 'var(--muted)' }}
+      style={{ color: isOwner ? 'var(--accent-2-ink)' : 'var(--muted)' }}
     >
       {roleLabel(myRole)}
     </span>
@@ -123,7 +123,7 @@ function Countdown({ deadlineAt }: { deadlineAt: string }) {
     return () => clearInterval(timer);
   }, []);
   const p = splitDiff(deadlineAt, now);
-  const color = p.overdue || p.urgent ? 'var(--accent-3)' : 'var(--accent-2)';
+  const color = p.overdue || p.urgent ? 'var(--accent-3-ink)' : 'var(--accent-2-ink)';
   const segment = (value: string, label: string) => (
     <div className="text-center">
       <div
@@ -426,7 +426,7 @@ function ChatPanel({
         <span
           className="inline-block h-2 w-2 rounded-full"
           style={{ background: live ? 'var(--accent-2)' : 'var(--muted)', boxShadow: live ? '0 0 8px var(--accent-2)' : undefined }}
-          aria-label={live ? t.chat.onlineNow : undefined}
+          aria-hidden="true"
         />
         <span className="text-[11px]" style={{ color: 'var(--muted)' }}>
           {live ? t.chat.onlineNow : ''}
@@ -436,7 +436,7 @@ function ChatPanel({
             className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
             style={{
               background: 'color-mix(in srgb, var(--accent-3) 18%, transparent)',
-              color: 'var(--accent-3)',
+              color: 'var(--accent-3-ink)',
               border: '1px solid color-mix(in srgb, var(--accent-3) 45%, transparent)',
             }}
           >
@@ -474,7 +474,7 @@ function ChatPanel({
                 <span className="text-xs font-bold">{m.userName}</span>
                 <span className="text-[11px]" style={{ color: 'var(--muted)' }}>{faDateTime(m.createdAt)}</span>
                 {canManage && !m.deletedAt ? (
-                  <button type="button" onClick={() => void remove(m.id)} className="text-[11px] font-bold transition hover:opacity-70" style={{ color: 'var(--accent-3)' }}>
+                  <button type="button" onClick={() => void remove(m.id)} className="text-[11px] font-bold transition hover:opacity-70" style={{ color: 'var(--accent-3-ink)' }}>
                     {t.chat.deleteMessage}
                   </button>
                 ) : null}
@@ -488,7 +488,7 @@ function ChatPanel({
           </div>
         ))}
       </div>
-      {error ? <p role="alert" className="mt-3 text-sm" style={{ color: 'var(--accent-3)' }}>{error}</p> : null}
+      {error ? <p role="alert" className="mt-3 text-sm" style={{ color: 'var(--accent-3-ink)' }}>{error}</p> : null}
       <form onSubmit={send} className="mt-4 flex gap-2">
         <input
           className={`${inputCls} flex-1 !py-2.5`}
@@ -575,7 +575,7 @@ function PhaseForm({ initial, projectTags, submitLabel, onSubmit, onCancel }: Ph
           <div key={i} className="mb-2 flex gap-2">
             <input className={`${inputCls} flex-1`} style={inputStyle} value={link.title} placeholder={t.phases.linkTitle} onChange={(e) => setLinks((prev) => prev.map((l, j) => (j === i ? { ...l, title: e.target.value } : l)))} />
             <input dir="ltr" className={`${inputCls} flex-1`} style={inputStyle} value={link.url} placeholder={t.phases.linkUrl} onChange={(e) => setLinks((prev) => prev.map((l, j) => (j === i ? { ...l, url: e.target.value } : l)))} />
-            <button type="button" className="glass-pill flex-none rounded-2xl px-3 font-bold" style={{ color: 'var(--accent-3)' }} onClick={() => setLinks((prev) => prev.filter((_, j) => j !== i))}>
+            <button type="button" className="glass-pill flex-none rounded-2xl px-3 font-bold" style={{ color: 'var(--accent-3-ink)' }} onClick={() => setLinks((prev) => prev.filter((_, j) => j !== i))}>
               ✕
             </button>
           </div>
@@ -594,7 +594,7 @@ function PhaseForm({ initial, projectTags, submitLabel, onSubmit, onCancel }: Ph
                 type="button"
                 onClick={() => toggleTag(tag.id)}
                 className="glass-pill rounded-full px-3.5 py-1.5 text-xs font-bold transition"
-                style={tagIds.includes(tag.id) ? { background: 'linear-gradient(135deg, var(--accent), var(--accent-2))', color: '#fff' } : { color: 'var(--accent-2)' }}
+                style={tagIds.includes(tag.id) ? { background: 'linear-gradient(135deg, var(--accent), var(--accent-2))', color: '#fff' } : { color: 'var(--accent-2-ink)' }}
               >
                 #{tag.name}
               </button>
@@ -644,7 +644,7 @@ function PhaseCard({
   const [error, setError] = useState<string | null>(null);
 
   const statusLabel = phase.status === 'done' ? t.phases.statusDone : phase.status === 'active' ? t.phases.statusActive : t.phases.statusPlanned;
-  const statusColor = phase.status === 'done' ? 'var(--accent-2)' : phase.status === 'active' ? 'var(--accent)' : 'var(--muted)';
+  const statusColor = phase.status === 'done' ? 'var(--accent-2-ink)' : phase.status === 'active' ? 'var(--accent)' : 'var(--muted)';
 
   const move = async (dir: 1 | -1) => {
     setError(null);
@@ -736,7 +736,7 @@ function PhaseCard({
       <div className="flex flex-wrap items-start gap-3">
         <span
           className="glass-pill grid h-10 w-10 flex-none place-items-center rounded-full font-mono text-sm font-bold"
-          style={{ color: 'var(--accent-2)' }}
+          style={{ color: 'var(--accent-2-ink)' }}
         >
           {faDigits(index + 1)}
         </span>
@@ -767,20 +767,20 @@ function PhaseCard({
         </div>
       </div>
 
-      {error ? <p role="alert" className="mt-3 text-sm" style={{ color: 'var(--accent-3)' }}>{error}</p> : null}
+      {error ? <p role="alert" className="mt-3 text-sm" style={{ color: 'var(--accent-3-ink)' }}>{error}</p> : null}
 
       {phase.tags.length > 0 || availableTags.length > 0 ? (
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <span className="text-xs font-bold" style={{ color: 'var(--muted)' }}>{t.phases.tags}:</span>
           {phase.tags.map((tag) => (
-            <span key={tag.id} className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold" style={{ color: 'var(--accent-2)' }}>
+            <span key={tag.id} className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold" style={{ color: 'var(--accent-2-ink)' }}>
               #{tag.name}
               <button type="button" aria-label={t.files.remove} onClick={() => void unassignTag(tag.id)} className="transition hover:opacity-70">✕</button>
             </span>
           ))}
           {availableTags.length > 0 ? (
             <>
-              <select className="glass-pill rounded-full px-3 py-1.5 text-xs" style={inputStyle} value={tagSelect} onChange={(e) => setTagSelect(e.target.value)}>
+              <select aria-label={t.phases.tags} className="glass-pill rounded-full px-3 py-1.5 text-xs" style={inputStyle} value={tagSelect} onChange={(e) => setTagSelect(e.target.value)}>
                 <option value="">—</option>
                 {availableTags.map((tg) => (
                   <option key={tg.id} value={tg.id}>#{tg.name}</option>
@@ -800,7 +800,7 @@ function PhaseCard({
           <ul className="space-y-1">
             {phase.links.map((l, i) => (
               <li key={i}>
-                <a href={l.url} target="_blank" rel="noreferrer" className="text-sm font-bold transition hover:opacity-75" style={{ color: 'var(--accent-2)' }}>
+                <a href={l.url} target="_blank" rel="noreferrer" className="text-sm font-bold transition hover:opacity-75" style={{ color: 'var(--accent-2-ink)' }}>
                   ↗ {l.title}
                 </a>
               </li>
@@ -821,11 +821,11 @@ function PhaseCard({
                 <span className="text-xs" style={{ color: 'var(--muted)' }}>
                   {faDigits(Math.round(f.size / 1024))}KB • {f.uploadedByName}
                 </span>
-                <a href={api.phaseFileDownloadUrl(projectId, phase.id, f.id)} className="text-xs font-bold transition hover:opacity-75" style={{ color: 'var(--accent-2)' }}>
+                <a href={api.phaseFileDownloadUrl(projectId, phase.id, f.id)} className="text-xs font-bold transition hover:opacity-75" style={{ color: 'var(--accent-2-ink)' }}>
                   {t.files.download}
                 </a>
                 {f.uploadedBy === me.id || canManage ? (
-                  <button type="button" onClick={() => void removeFile(f.id)} className="text-xs font-bold transition hover:opacity-70" style={{ color: 'var(--accent-3)' }}>
+                  <button type="button" onClick={() => void removeFile(f.id)} className="text-xs font-bold transition hover:opacity-70" style={{ color: 'var(--accent-3-ink)' }}>
                     {t.files.remove}
                   </button>
                 ) : null}
@@ -869,10 +869,10 @@ function PhaseCard({
         <button type="button" onClick={() => setEditing((v) => !v)} className="glass-pill rounded-full px-4 py-2 text-xs font-bold transition hover:opacity-80">
           {t.phases.editTitle}
         </button>
-        <button type="button" onClick={() => setChatOpen((v) => !v)} className="glass-pill rounded-full px-4 py-2 text-xs font-bold transition hover:opacity-80" style={{ color: 'var(--accent-2)' }}>
+        <button type="button" onClick={() => setChatOpen((v) => !v)} className="glass-pill rounded-full px-4 py-2 text-xs font-bold transition hover:opacity-80" style={{ color: 'var(--accent-2-ink)' }}>
           💬 {chatOpen ? t.phases.hideChat : t.phases.chat}
         </button>
-        <a href={api.phaseExportUrl(projectId, phase.id)} className="glass-pill rounded-full px-4 py-2 text-xs font-bold transition hover:opacity-80" style={{ color: 'var(--accent-3)' }}>
+        <a href={api.phaseExportUrl(projectId, phase.id)} className="glass-pill rounded-full px-4 py-2 text-xs font-bold transition hover:opacity-80" style={{ color: 'var(--accent-3-ink)' }}>
           ⭳ {t.phases.exportMd}
         </a>
         <span className="flex-1" />
@@ -881,7 +881,7 @@ function PhaseCard({
             {t.phases.deleteConfirm}
           </button>
         ) : (
-          <button type="button" onClick={() => setConfirmDelete(true)} className="glass-pill rounded-full px-4 py-2 text-xs font-bold transition hover:opacity-80" style={{ color: 'var(--accent-3)' }}>
+          <button type="button" onClick={() => setConfirmDelete(true)} className="glass-pill rounded-full px-4 py-2 text-xs font-bold transition hover:opacity-80" style={{ color: 'var(--accent-3-ink)' }}>
             {t.phases.delete}
           </button>
         )}
@@ -1044,8 +1044,25 @@ export function ProjectsPage({ me }: { me: PublicUser }) {
         </form>
       ) : null}
 
-      {error && !creating ? <p role="alert" className="mb-6 text-center">{error}</p> : null}
-      {!projects ? <p className="text-center" style={{ color: 'var(--muted)' }}>{t.common.loading}</p> : null}
+      {error && !creating ? (
+        <div role="alert" className="mb-6 flex flex-col items-center gap-3 text-center">
+          <p>{error}</p>
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="glass-pill rounded-full px-5 py-2 text-sm font-bold transition hover:opacity-80"
+          >
+            {t.common.retry}
+          </button>
+        </div>
+      ) : null}
+      {!projects ? (
+        <div className="grid gap-6 md:grid-cols-2" role="status" aria-label={t.common.loading}>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="glass h-44 animate-pulse" />
+          ))}
+        </div>
+      ) : null}
       {projects && projects.length === 0 ? (
         <p className="glass px-8 py-12 text-center" style={{ color: 'var(--muted)' }}>{t.projects.empty}</p>
       ) : null}
@@ -1080,14 +1097,14 @@ export function ProjectsPage({ me }: { me: PublicUser }) {
 
             <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
               {project.deadlineAt ? (
-                <span className="glass-pill rounded-full px-3 py-1 font-bold" style={{ color: 'var(--accent-2)' }}>
+                <span className="glass-pill rounded-full px-3 py-1 font-bold" style={{ color: 'var(--accent-2-ink)' }}>
                   ⏳ {remainingChipText(project.deadlineAt)}
                 </span>
               ) : (
                 <span className="glass-pill rounded-full px-3 py-1" style={{ color: 'var(--muted)' }}>{t.projects.noDeadline}</span>
               )}
               {project.archivedAt ? (
-                <span className="glass-pill rounded-full px-3 py-1 font-bold" style={{ color: 'var(--accent-3)' }}>{t.projects.archivedBadge}</span>
+                <span className="glass-pill rounded-full px-3 py-1 font-bold" style={{ color: 'var(--accent-3-ink)' }}>{t.projects.archivedBadge}</span>
               ) : null}
               <span className="flex-1" />
               {(project.memberSummaries ?? []).slice(0, 5).map((m) => (
@@ -1096,7 +1113,7 @@ export function ProjectsPage({ me }: { me: PublicUser }) {
             </div>
 
             <div className="mt-5 flex flex-wrap gap-2 border-t pt-4" style={{ borderColor: 'var(--glass-border)' }}>
-              <a href={`/projects/${project.id}`} className="glass-pill rounded-full px-4 py-2 text-xs font-bold transition hover:opacity-80" style={{ color: 'var(--accent-2)' }}>
+              <a href={`/projects/${project.id}`} className="glass-pill rounded-full px-4 py-2 text-xs font-bold transition hover:opacity-80" style={{ color: 'var(--accent-2-ink)' }}>
                 {t.projects.viewProject}
               </a>
               {project.myRole === 'owner' || project.myRole === 'site-admin' || me.role === 'admin' ? (
@@ -1150,11 +1167,12 @@ export function ProjectPage({ id, me }: { id: string; me: PublicUser }) {
   }, [loadProject, loadPhases, loadTags, loadProposals]);
 
   useEffect(() => {
+    if (!canManage) return;
     api
       .listUsers()
       .then((res) => setAllUsers(res.users))
       .catch(() => undefined);
-  }, []);
+  }, [canManage]);
 
   useEffect(() => {
     reloadAll().catch((err) => setError(toMessage(err)));
@@ -1169,17 +1187,30 @@ export function ProjectPage({ id, me }: { id: string; me: PublicUser }) {
   if (error && !project) {
     return (
       <section className="glass mt-10 px-8 py-10 text-center">
-        <p role="alert">{error}</p>
-        <a href="/" className="mt-6 inline-block font-bold" style={{ color: 'var(--accent-2)' }}>
-          {t.admin.backToApp}
-        </a>
+        <h1 className="text-xl font-bold">{error}</h1>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              void reloadAll().catch((err) => setError(toMessage(err)));
+            }}
+            className="glass-pill rounded-full px-5 py-2 text-sm font-bold transition hover:opacity-80"
+          >
+            {t.common.retry}
+          </button>
+          <a href="/" className="inline-block font-bold" style={{ color: 'var(--accent-2-ink)' }}>
+            {t.admin.backToApp}
+          </a>
+        </div>
       </section>
     );
   }
   if (!project || !phases) {
     return (
-      <section className="glass mt-10 px-8 py-10 text-center">
-        <p style={{ color: 'var(--muted)' }}>{t.common.loading}</p>
+      <section className="glass mt-10 px-8 py-10 text-center" role="status" aria-label={t.common.loading}>
+        <div className="mx-auto h-40 w-full max-w-xl animate-pulse rounded-3xl" style={{ background: 'var(--glass-strong)' }} />
+        <p className="mt-4" style={{ color: 'var(--muted)' }}>{t.common.loading}</p>
       </section>
     );
   }
@@ -1187,7 +1218,7 @@ export function ProjectPage({ id, me }: { id: string; me: PublicUser }) {
   return (
     <div className="mt-10 space-y-8">
       {notice ? (
-        <p role="status" className="glass px-5 py-3 text-center text-sm" style={{ color: 'var(--accent-2)' }}>{notice}</p>
+        <p role="status" className="glass px-5 py-3 text-center text-sm" style={{ color: 'var(--accent-2-ink)' }}>{notice}</p>
       ) : null}
 
       <section className="glass px-6 py-8 sm:px-10">
@@ -1198,18 +1229,18 @@ export function ProjectPage({ id, me }: { id: string; me: PublicUser }) {
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <RolePill myRole={project.myRole} />
               {project.archivedAt ? (
-                <span className="glass-pill rounded-full px-3 py-1 text-xs font-bold" style={{ color: 'var(--accent-3)' }}>{t.projects.archivedBadge}</span>
+                <span className="glass-pill rounded-full px-3 py-1 text-xs font-bold" style={{ color: 'var(--accent-3-ink)' }}>{t.projects.archivedBadge}</span>
               ) : null}
-              <span className="glass-pill rounded-full px-3 py-1 text-xs font-bold" style={{ color: 'var(--accent-2)' }}>
+              <span className="glass-pill rounded-full px-3 py-1 text-xs font-bold" style={{ color: 'var(--accent-2-ink)' }}>
                 {t.projects.progress}: {toFaNumber(project.progress)}٪ ({faDigits(project.phasesDone)}/{faDigits(project.phasesTotal)} {t.projects.phasesCount})
               </span>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <a href={`/projects/${project.id}/canvas`} className="glass-pill rounded-full px-4 py-2 text-xs font-bold transition hover:opacity-80" style={{ color: 'var(--accent-2)' }}>
+            <a href={`/projects/${project.id}/canvas`} className="glass-pill rounded-full px-4 py-2 text-xs font-bold transition hover:opacity-80" style={{ color: 'var(--accent-2-ink)' }}>
               ◈ {t.canvas.title}
             </a>
-            <a href={api.passportUrl(project.id)} className="glass-pill rounded-full px-4 py-2 text-xs font-bold transition hover:opacity-80" style={{ color: 'var(--accent-3)' }}>
+            <a href={api.passportUrl(project.id)} className="glass-pill rounded-full px-4 py-2 text-xs font-bold transition hover:opacity-80" style={{ color: 'var(--accent-3-ink)' }}>
               ⭳ {t.passport.downloadMd}
             </a>
             {canManage ? (
@@ -1388,7 +1419,7 @@ function PassportSection({ project, canManage, onSaved }: { project: Project; ca
             <input className={inputCls} style={inputStyle} value={costNote} onChange={(e) => setCostNote(e.target.value)} />
           </Field>
           <div className="glass-pill mb-6 rounded-3xl p-5">
-            <h3 className="font-bold" style={{ color: 'var(--accent-3)' }}>{t.passport.valuation}</h3>
+            <h3 className="font-bold" style={{ color: 'var(--accent-3-ink)' }}>{t.passport.valuation}</h3>
             <p className="mb-4 mt-1 text-xs" style={{ color: 'var(--muted)' }}>{t.passport.valuationHint}</p>
             <div className="grid gap-x-5 md:grid-cols-3">
               <Field label={t.passport.costAmount}>
@@ -1416,14 +1447,14 @@ function PassportSection({ project, canManage, onSaved }: { project: Project; ca
           <div className="grid gap-5 md:grid-cols-2">
             {rows.map(([label, value]) => (
               <div key={label}>
-                <h3 className="text-sm font-bold" style={{ color: 'var(--accent-2)' }}>{label}</h3>
+                <h3 className="text-sm font-bold" style={{ color: 'var(--accent-2-ink)' }}>{label}</h3>
                 <p className="mt-1.5 whitespace-pre-wrap text-sm">{value || t.passport.notSet}</p>
               </div>
             ))}
           </div>
           <div className="mt-6 grid gap-5 md:grid-cols-2">
             <div className="glass-pill rounded-3xl p-5">
-              <h3 className="text-sm font-bold" style={{ color: 'var(--accent-2)' }}>{t.passport.costEstimate}</h3>
+              <h3 className="text-sm font-bold" style={{ color: 'var(--accent-2-ink)' }}>{t.passport.costEstimate}</h3>
               <p className="mt-2 font-bold">
                 {project.costEstimate.amount !== null
                   ? `${faDigits(project.costEstimate.amount.toLocaleString('en-US'))} ${project.costEstimate.currency}`
@@ -1432,7 +1463,7 @@ function PassportSection({ project, canManage, onSaved }: { project: Project; ca
               {project.costEstimate.note ? <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>{project.costEstimate.note}</p> : null}
             </div>
             <div className="glass-pill rounded-3xl p-5">
-              <h3 className="text-sm font-bold" style={{ color: 'var(--accent-3)' }}>{t.passport.valuation}</h3>
+              <h3 className="text-sm font-bold" style={{ color: 'var(--accent-3-ink)' }}>{t.passport.valuation}</h3>
               <p className="mt-2 font-bold">
                 {project.valuation.amount !== null
                   ? `${faDigits(project.valuation.amount.toLocaleString('en-US'))} ${project.valuation.currency}`
@@ -1528,11 +1559,11 @@ function MembersSection({
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-bold">{m.name}</span>
-                {m.userId === me.id ? <span style={{ color: 'var(--accent-2)' }}>◆</span> : null}
-                <span className="rounded-full px-2.5 py-0.5 text-xs font-bold" style={{ color: m.role === 'owner' ? 'var(--accent-2)' : 'var(--muted)', border: '1px solid var(--glass-border)' }}>
+                {m.userId === me.id ? <span style={{ color: 'var(--accent-2-ink)' }}>◆</span> : null}
+                <span className="rounded-full px-2.5 py-0.5 text-xs font-bold" style={{ color: m.role === 'owner' ? 'var(--accent-2-ink)' : 'var(--muted)', border: '1px solid var(--glass-border)' }}>
                   {m.role === 'owner' ? t.members.owner : t.members.member}
                 </span>
-                <span className="text-xs font-bold" style={{ color: 'var(--accent-3)' }}>★ {toFaNumber(m.stars)}</span>
+                <span className="text-xs font-bold" style={{ color: 'var(--accent-3-ink)' }}>★ {toFaNumber(m.stars)}</span>
               </div>
               <p className="truncate text-xs" dir="ltr" style={{ color: 'var(--muted)', textAlign: 'inherit' }}>{m.email}</p>
               <p className="text-[11px]" style={{ color: 'var(--muted)' }}>
@@ -1555,7 +1586,7 @@ function MembersSection({
                     {t.members.removeConfirm}
                   </button>
                 ) : (
-                  <button type="button" onClick={() => setConfirmRemoveId(m.userId)} className="glass-pill rounded-full px-3 py-1.5 text-xs font-bold transition hover:opacity-80" style={{ color: 'var(--accent-3)' }}>
+                  <button type="button" onClick={() => setConfirmRemoveId(m.userId)} className="glass-pill rounded-full px-3 py-1.5 text-xs font-bold transition hover:opacity-80" style={{ color: 'var(--accent-3-ink)' }}>
                     {t.members.remove}
                   </button>
                 )}
@@ -1568,13 +1599,13 @@ function MembersSection({
 
       {canManage ? (
         <form onSubmit={add} className="mt-6 flex flex-col gap-3 sm:flex-row">
-          <select required className={`${inputCls} flex-1`} style={inputStyle} value={selectedUser} onChange={(e) => setSelectedUser(e.target.value)}>
+          <select required aria-label={t.members.userSelect} className={`${inputCls} flex-1`} style={inputStyle} value={selectedUser} onChange={(e) => setSelectedUser(e.target.value)}>
             <option value="">{t.members.userSelect}</option>
             {candidates.map((u) => (
               <option key={u.id} value={u.id}>{u.name}</option>
             ))}
           </select>
-          <select className={`${inputCls} sm:w-40`} style={inputStyle} value={role} onChange={(e) => setRole(e.target.value as 'owner' | 'member')}>
+          <select aria-label={t.members.role} className={`${inputCls} sm:w-40`} style={inputStyle} value={role} onChange={(e) => setRole(e.target.value as 'owner' | 'member')}>
             <option value="member">{t.members.member}</option>
             <option value="owner">{t.members.owner}</option>
           </select>
@@ -1636,12 +1667,12 @@ function ProposalsSection({
           {visible.map((p) => (
             <div key={p.id} className="glass-pill rounded-3xl px-5 py-4">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-bold" style={{ color: 'var(--accent-2)' }}>{typeLabel(p)}</span>
+                <span className="font-bold" style={{ color: 'var(--accent-2-ink)' }}>{typeLabel(p)}</span>
                 <span className="text-sm font-bold">{p.snapshot.title ?? p.phaseTitle ?? ''}</span>
                 <span
                   className="rounded-full px-2.5 py-0.5 text-xs font-bold"
                   style={{
-                    color: p.status === 'approved' ? 'var(--accent-2)' : p.status === 'rejected' ? 'var(--accent-3)' : 'var(--muted)',
+                    color: p.status === 'approved' ? 'var(--accent-2-ink)' : p.status === 'rejected' ? 'var(--accent-3-ink)' : 'var(--muted)',
                     border: '1px solid var(--glass-border)',
                   }}
                 >
@@ -1655,7 +1686,7 @@ function ProposalsSection({
                 <p className="mt-2 line-clamp-2 text-sm" style={{ color: 'var(--muted)' }}>{p.snapshot.goals}</p>
               ) : null}
               {p.status === 'rejected' && p.rejectReason ? (
-                <p className="mt-2 text-sm" style={{ color: 'var(--accent-3)' }}>{p.rejectReason}</p>
+                <p className="mt-2 text-sm" style={{ color: 'var(--accent-3-ink)' }}>{p.rejectReason}</p>
               ) : null}
               {canManage && p.status === 'pending' ? (
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -1669,7 +1700,7 @@ function ProposalsSection({
                   <button type="button" disabled={busyId === p.id} onClick={() => void act(p, 'approve')} className="rounded-full px-4 py-2 text-xs font-bold text-white transition hover:opacity-90 disabled:opacity-50" style={primaryBtnStyle}>
                     {t.proposals.approve}
                   </button>
-                  <button type="button" disabled={busyId === p.id} onClick={() => void act(p, 'reject')} className="glass-pill rounded-full px-4 py-2 text-xs font-bold transition hover:opacity-80 disabled:opacity-50" style={{ color: 'var(--accent-3)' }}>
+                  <button type="button" disabled={busyId === p.id} onClick={() => void act(p, 'reject')} className="glass-pill rounded-full px-4 py-2 text-xs font-bold transition hover:opacity-80 disabled:opacity-50" style={{ color: 'var(--accent-3-ink)' }}>
                     {t.proposals.reject}
                   </button>
                 </div>
@@ -1738,7 +1769,7 @@ function PhasesSection({
       <form onSubmit={createTag} className="mb-6 flex flex-wrap items-center gap-2">
         <span className="text-sm font-bold">{t.phases.tags}:</span>
         {tags.map((tag) => (
-          <span key={tag.id} className="glass-pill rounded-full px-3 py-1 text-xs font-bold" style={{ color: 'var(--accent-2)' }}>
+          <span key={tag.id} className="glass-pill rounded-full px-3 py-1 text-xs font-bold" style={{ color: 'var(--accent-2-ink)' }}>
             #{tag.name} ({faDigits(tag.phasesCount)})
           </span>
         ))}

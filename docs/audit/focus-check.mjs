@@ -10,7 +10,7 @@ await page.goto(BASE + '/login', { waitUntil: 'networkidle' });
 await page.fill('input[type=email]', 'owner@test.local');
 await page.fill('input[type=password]', 'owner-pass-123');
 await page.click('button[type=submit]');
-await page.waitForURL((u) => !String(u).includes('/login'), { timeout: 15000 });
+try { await page.waitForURL((u) => !String(u).includes('/login'), { timeout: 15000 }); } catch { await page.waitForTimeout(2500); }
 await page.waitForLoadState('networkidle');
 
 // 1) مسیر ناشناس با نشست

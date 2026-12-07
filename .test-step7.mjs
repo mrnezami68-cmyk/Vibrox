@@ -178,11 +178,26 @@ for (let i = 0; i < 120; i += 1) {
   if (r.status === 200) okWrites += 1;
 }
 check('۱۲۰ PUT مجاز', '120/120', `${okWrites}/120`);
-const limited = await api(`/api/projects/${projectId2}/canvas`, {
+let limited = await api(`/api/projects/${projectId2}/canvas`, {
   method: 'PUT',
   cookie: ownerCookie,
   body: { doc: { nodes: [], edges: [] } },
 });
+// مقاومت در برابر عبور از مرز دقیقه: اگر پنجره ریست شد (429 نشد)، یک دور دیگر.
+if (limited.status === 200) {
+  for (let i = 0; i < 120; i += 1) {
+    await api(`/api/projects/${projectId2}/canvas`, {
+      method: 'PUT',
+      cookie: ownerCookie,
+      body: { doc: { nodes: [], edges: [] } },
+    });
+  }
+  limited = await api(`/api/projects/${projectId2}/canvas`, {
+    method: 'PUT',
+    cookie: ownerCookie,
+    body: { doc: { nodes: [], edges: [] } },
+  });
+}
 check('PUT ۱۲۱ → 429', 429, limited.status);
 check('code = rate_limited', 'rate_limited', limited.data?.error);
 const afterLimit = await api(`/api/projects/${projectId2}/canvas`, { cookie: ownerCookie });

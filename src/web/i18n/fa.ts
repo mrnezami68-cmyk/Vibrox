@@ -4,6 +4,7 @@ export const fa = {
   brandSub: 'بوم ایده‌ها برای دو نفر',
   nav: {
     dashboard: 'داشبورد',
+    main: 'ناوبری اصلی',
     features: 'قابلیت‌ها',
     design: 'ظاهر و فونت',
     scroll: 'اسکرول',
@@ -21,6 +22,7 @@ export const fa = {
     copied: 'کپی شد',
     back: 'بازگشت',
     networkError: 'خطا در ارتباط با سرور. دوباره تلاش کنید.',
+    retry: 'تلاش مجدد',
   },
   hero: {
     badge: 'گام ۱ — اسکلت پروژه',

@@ -1074,6 +1074,34 @@ export async function listPhaseFiles(db: Db, phaseId: string): Promise<PhaseFile
   return result.results;
 }
 
+/** ممیزی PERF-UX (P-7): همهٔ فایل‌های فازهای یک پروژه در یک کوئری — جایگزین N+1. */
+export async function listProjectPhaseFiles(db: Db, projectId: string): Promise<PhaseFileMetaRow[]> {
+  const result = await db
+    .prepare(
+      `SELECT f.id, f.phase_id, f.project_id, f.name, f.size, f.uploaded_by, u.name AS uploaded_by_name, f.created_at
+       FROM phase_files f INNER JOIN users u ON u.id = f.uploaded_by
+       WHERE f.project_id = ?
+       ORDER BY f.created_at ASC`,
+    )
+    .bind(projectId)
+    .all<PhaseFileMetaRow>();
+  return result.results;
+}
+
+/** محتوای همهٔ فایل‌های یک فاز در یک کوئری — برای خروجی MD (بدون N+1). */
+export async function listPhaseFilesWithContent(db: Db, phaseId: string): Promise<PhaseFileFullRow[]> {
+  const result = await db
+    .prepare(
+      `SELECT f.id, f.phase_id, f.project_id, f.name, f.size, f.uploaded_by, u.name AS uploaded_by_name, f.created_at, f.content
+       FROM phase_files f INNER JOIN users u ON u.id = f.uploaded_by
+       WHERE f.phase_id = ?
+       ORDER BY f.created_at ASC`,
+    )
+    .bind(phaseId)
+    .all<PhaseFileFullRow>();
+  return result.results;
+}
+
 export async function getPhaseFileRow(db: Db, fileId: string): Promise<PhaseFileFullRow | null> {
   const row = await db
     .prepare(

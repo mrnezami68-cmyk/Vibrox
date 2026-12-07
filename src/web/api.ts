@@ -239,6 +239,16 @@ async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
   }
   const data = (await response.json().catch(() => null)) as { error?: string } | null;
   if (!response.ok) {
+    // ممیزی PERF-UX (R-5): انقضای نشست در میانهٔ کار ← هدایت با حفظ مسیر
+    if (
+      response.status === 401 &&
+      !window.location.pathname.startsWith('/login') &&
+      !window.location.pathname.startsWith('/setup') &&
+      !window.location.pathname.startsWith('/invite') &&
+      !window.location.pathname.startsWith('/reset-password')
+    ) {
+      window.location.replace('/login?next=' + encodeURIComponent(window.location.pathname + window.location.search));
+    }
     throw new ApiError(data?.error ?? 'internal', response.status);
   }
   return data as T;

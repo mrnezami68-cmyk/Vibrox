@@ -81,10 +81,10 @@ function UserMenuItems({
         </div>
       </div>
       <div className="mt-4 flex flex-wrap gap-2 text-xs">
-        <span className="glass-pill rounded-full px-3 py-1 font-bold" style={{ color: 'var(--accent-2)' }}>
+        <span className="glass-pill rounded-full px-3 py-1 font-bold" style={{ color: 'var(--accent-2-ink)' }}>
           {user.role === 'admin' ? t.menu.roleAdmin : t.menu.roleMember}
         </span>
-        <span className="glass-pill rounded-full px-3 py-1 font-bold" style={{ color: 'var(--accent-3)' }}>
+        <span className="glass-pill rounded-full px-3 py-1 font-bold" style={{ color: 'var(--accent-3-ink)' }}>
           ★ {toFaNumber(user.stars)} {t.menu.stars}
         </span>
         <span className="glass-pill rounded-full px-3 py-1 font-mono" dir="ltr">
@@ -118,13 +118,13 @@ function UserMenu({ user, onLogout }: { user: PublicUser; onLogout: () => void }
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="glass-pill flex items-center gap-2.5 rounded-full py-1.5 pe-4 ps-1.5 transition hover:opacity-80"
+        className="glass-pill flex h-11 items-center gap-2.5 rounded-full pe-4 ps-1.5 transition hover:opacity-80"
         aria-haspopup="menu"
         aria-expanded={open}
       >
         <Avatar userId={user.id} name={user.name} hasAvatar={user.hasAvatar} avatarUpdatedAt={user.avatarUpdatedAt} className="h-9 w-9 text-xs" />
         <span className="max-w-32 truncate text-sm font-bold">{user.name}</span>
-        <span aria-hidden style={{ color: 'var(--accent-2)' }}>▾</span>
+        <span aria-hidden style={{ color: 'var(--accent-2-ink)' }}>▾</span>
       </button>
 
       {open ? (
@@ -167,7 +167,7 @@ function Header({
         </a>
 
         {user ? (
-          <nav className="mx-auto hidden flex-wrap items-center gap-2 text-sm lg:flex">
+          <nav aria-label={t.nav.main} className="mx-auto hidden flex-wrap items-center gap-2 text-sm lg:flex">
             <a href="/" className="glass-pill rounded-full px-4 py-1.5 transition hover:opacity-80">{t.nav.dashboard}</a>
             <a href="/users" className="glass-pill rounded-full px-4 py-1.5 transition hover:opacity-80">{t.menu.members}</a>
             {user.role === 'admin' ? (
@@ -209,7 +209,7 @@ function Header({
           <div className="glass glass-menu animate-pop absolute inset-x-0 top-full z-50 mt-2 max-h-[70vh] overflow-y-auto p-5 lg:hidden">
             {user ? <UserMenuItems user={user} onLogout={onLogout} onNavigate={closeMenu} /> : null}
             {user ? (
-              <nav className="mt-5 grid grid-cols-2 gap-2">
+              <nav aria-label={t.nav.main} className="mt-5 grid grid-cols-2 gap-2">
                 <a href="/" onClick={closeMenu} className="glass-pill rounded-full px-4 py-2 text-center text-sm font-bold transition hover:opacity-80">{t.nav.dashboard}</a>
                 <a href="/users" onClick={closeMenu} className="glass-pill rounded-full px-4 py-2 text-center text-sm font-bold transition hover:opacity-80">{t.menu.members}</a>
                 {user.role === 'admin' ? (
@@ -253,8 +253,8 @@ function Footer({ user }: { user: PublicUser | null }) {
             </p>
           </div>
 
-          <nav>
-            <h3 className="font-bold">{t.footer.linksTitle}</h3>
+          <nav aria-label={t.footer.linksTitle}>
+            <h2 className="font-bold">{t.footer.linksTitle}</h2>
             <ul className="mt-4 space-y-2.5 text-sm" style={{ color: 'var(--muted)' }}>
               <li><a className="transition hover:opacity-80" href="/">{t.nav.dashboard}</a></li>
               <li><a className="transition hover:opacity-80" href="/users">{t.menu.members}</a></li>
@@ -265,7 +265,7 @@ function Footer({ user }: { user: PublicUser | null }) {
           </nav>
 
           <div>
-            <h3 className="font-bold">{t.footer.stepTitle}</h3>
+            <h2 className="font-bold">{t.footer.stepTitle}</h2>
             <p className="mt-4 text-sm" style={{ color: 'var(--muted)' }}>
               {t.footer.stepLine}
             </p>
@@ -300,7 +300,7 @@ function ErrorSection({ code }: { code: ErrorCode }) {
           <span
             className="glass-pill inline-block rounded-full px-4 py-1 text-xs font-bold tracking-widest"
             dir="ltr"
-            style={{ color: 'var(--accent-2)', fontFamily: 'Inter, sans-serif' }}
+            style={{ color: 'var(--accent-2-ink)', fontFamily: 'Inter, sans-serif' }}
           >
             {e.kicker}
           </span>
@@ -401,10 +401,13 @@ export default function App() {
       return;
     }
     if (!auth.user) {
-      if (path !== '/login') window.location.replace('/login');
+      if (path !== '/login') window.location.replace('/login?next=' + encodeURIComponent(path + window.location.search));
       return;
     }
-    if (path === '/login' || path === '/setup') window.location.replace('/');
+    if (path === '/login' || path === '/setup') {
+      const next = new URLSearchParams(window.location.search).get('next');
+      window.location.replace(next && next.startsWith('/') && !next.startsWith('//') ? next : '/');
+    }
   }, [auth, path, segments]);
 
   const toggleTheme = () => setTheme((th) => (th === 'dark' ? 'light' : 'dark'));
@@ -461,7 +464,7 @@ export default function App() {
   return (
     <div className="min-h-screen font-sans">
       <Header theme={theme} onToggleTheme={toggleTheme} user={auth.user} onLogout={() => void logout()} />
-      <main id="top" className="mx-auto w-[min(1180px,calc(100%-2rem))]">
+      <main id="top" className="mx-auto min-h-[calc(100vh-11rem)] w-[min(1180px,calc(100%-2rem))]">
         {content}
       </main>
       <Footer user={auth.user} />

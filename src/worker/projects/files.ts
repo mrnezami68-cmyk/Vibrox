@@ -11,6 +11,7 @@ import {
   getPhaseRow,
   listMessages,
   listPhaseFiles,
+  listPhaseFilesWithContent,
   listPhaseTags,
 } from '../db/access';
 import { apiError, requireAuth } from '../auth/middleware';
@@ -147,7 +148,7 @@ filesRoutes.get('/:id/phases/:phaseId/export.md', async (c) => {
   } catch {
     links = [];
   }
-  const files = await listPhaseFiles(c.env.DB, phase.id);
+  const fileRows = await listPhaseFilesWithContent(c.env.DB, phase.id);
   const messages = await listMessages(c.env.DB, ctx.project.id, phase.id, null, null, 500);
   const decoder = new TextDecoder('utf-8');
 
@@ -169,13 +170,11 @@ filesRoutes.get('/:id/phases/:phaseId/export.md', async (c) => {
     '',
     '## فایل‌های پیوست (MD)',
   ];
-  for (const meta of files) {
-    const full = await getPhaseFileRow(c.env.DB, meta.id);
-    lines.push('', `### ${meta.name}`, '');
-    if (full) {
-      const bytes = full.content instanceof Uint8Array ? full.content : new Uint8Array(full.content as ArrayBuffer);
-      lines.push(decoder.decode(bytes));
-    }
+  // ممیزی PERF-UX (P-7): محتوای همهٔ فایل‌ها در یک کوئری به‌جای N+1.
+  for (const full of fileRows) {
+    lines.push('', `### ${full.name}`, '');
+    const bytes = full.content instanceof Uint8Array ? full.content : new Uint8Array(full.content as ArrayBuffer);
+    lines.push(decoder.decode(bytes));
   }
   lines.push('', '## گفت‌وگوی فاز', '');
   if (messages.length === 0) lines.push('- (پیامی ثبت نشده است)');

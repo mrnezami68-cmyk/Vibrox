@@ -547,8 +547,8 @@ export default function CanvasPage({
   if (loadError) {
     return (
       <section className="glass mt-10 px-8 py-12 text-center">
-        <p role="alert">{loadError === 'not_found' ? t.apiErrors.not_found : t.apiErrors.internal}</p>
-        <a href={`/projects/${id}`} className="mt-6 inline-block font-bold" style={{ color: 'var(--accent-2)' }}>
+        <h1 className="text-xl font-bold">{loadError === 'not_found' ? t.apiErrors.not_found : t.apiErrors.internal}</h1>
+        <a href={`/projects/${id}`} className="mt-6 inline-block font-bold" style={{ color: 'var(--accent-2-ink)' }}>
           {t.canvas.backToProject}
         </a>
       </section>
@@ -557,7 +557,7 @@ export default function CanvasPage({
 
   const saveChip =
     saveState === 'error' ? (
-      <span className="flex items-center gap-2 text-xs font-bold" style={{ color: 'var(--accent-3)' }}>
+      <span className="flex items-center gap-2 text-xs font-bold" style={{ color: 'var(--accent-3-ink)' }}>
         {t.canvas.saveError}
         <button
           type="button"
@@ -572,7 +572,7 @@ export default function CanvasPage({
         {t.canvas.saving}
       </span>
     ) : saveState === 'saved' ? (
-      <span className="text-xs font-bold" style={{ color: 'var(--accent-2)' }}>
+      <span className="text-xs font-bold" style={{ color: 'var(--accent-2-ink)' }}>
         ✓ {t.canvas.saved}
       </span>
     ) : updatedAt ? (
@@ -599,7 +599,7 @@ export default function CanvasPage({
         <span className="flex-1" />
         {saveChip}
         {remoteNotice ? (
-          <span className="glass-pill rounded-full px-3 py-1 text-[11px] font-bold" style={{ color: 'var(--accent-2)' }}>
+          <span className="glass-pill rounded-full px-3 py-1 text-[11px] font-bold" style={{ color: 'var(--accent-2-ink)' }}>
             ⇄ {t.canvas.remoteUpdated}
           </span>
         ) : null}
@@ -665,7 +665,7 @@ export default function CanvasPage({
           ) : null}
         </div>
         {exportError ? (
-          <span className="text-[11px] font-bold" style={{ color: 'var(--accent-3)' }}>
+          <span className="text-[11px] font-bold" style={{ color: 'var(--accent-3-ink)' }}>
             {exportError}
           </span>
         ) : null}

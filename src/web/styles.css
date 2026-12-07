@@ -14,7 +14,9 @@
   --muted: #9aa7d1;
   --accent: #8b2cff;
   --accent-2: #00d9ff;
+  --accent-2-ink: var(--accent-2);
   --accent-3: #f000d8;
+  --accent-3-ink: #ff5ce0;
   --blue: #315bff;
   --glass-bg: rgba(255, 255, 255, 0.055);
   --glass-strong: rgba(255, 255, 255, 0.09);
@@ -33,7 +35,9 @@
   --muted: #55608c;
   --accent: #7a1fff;
   --accent-2: #0090b8;
+  --accent-2-ink: #007a9e;
   --accent-3: #cf00ba;
+  --accent-3-ink: #b800a8;
   --blue: #315bff;
   --glass-bg: rgba(255, 255, 255, 0.62);
   --glass-strong: rgba(255, 255, 255, 0.88);
@@ -169,11 +173,11 @@ body::before {
   pointer-events: none;
 }
 .glitch::before {
-  color: var(--accent-2);
+  color: var(--accent-2-ink);
   animation: glitch-a 3.1s infinite steps(2, end);
 }
 .glitch::after {
-  color: var(--accent-3);
+  color: var(--accent-3-ink);
   animation: glitch-b 2.6s infinite steps(2, end);
 }
 @keyframes glitch-a {
@@ -309,4 +313,22 @@ body::before {
 .is-exporting .react-flow__minimap,
 .is-exporting .export-hide {
   display: none !important;
+}
+
+/* ممیزی PERF-UX — A-2: نشان تمرکز کیبورد روی همهٔ عناصر تعاملی */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent-2) !important;
+  outline-offset: 2px;
+}
+
+/* ممیزی PERF-UX — A-6: اهداف لمسی حداقل ۴۰px فقط روی دستگاه‌های لمسی */
+@media (pointer: coarse) {
+  .glass-pill {
+    min-height: 40px;
+  }
 }

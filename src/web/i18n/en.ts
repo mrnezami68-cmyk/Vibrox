@@ -4,6 +4,7 @@ export const en = {
   brandSub: 'An idea canvas for two',
   nav: {
     dashboard: 'Dashboard',
+    main: 'Main navigation',
     features: 'Features',
     design: 'Design & fonts',
     scroll: 'Scroll',
@@ -21,6 +22,7 @@ export const en = {
     copied: 'Copied',
     back: 'Back',
     networkError: 'Could not reach the server. Please try again.',
+    retry: 'Retry',
   },
   hero: {
     badge: 'Step 1 — Project skeleton',
