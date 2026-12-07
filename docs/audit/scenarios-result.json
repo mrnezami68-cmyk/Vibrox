@@ -1,0 +1,419 @@
+{
+  "cls": {
+    "login-desktop": {
+      "cls": 0.1869,
+      "shifts": [
+        {
+          "value": 0.1869,
+          "t": 108,
+          "nodes": [
+            "FOOTER.mx-auto",
+            "svg"
+          ]
+        }
+      ],
+      "lcp": 112,
+      "api": [
+        {
+          "url": "/api/auth/state",
+          "status": 200,
+          "ms": 21
+        }
+      ]
+    },
+    "dashboard-desktop": {
+      "cls": 0.5408,
+      "shifts": [
+        {
+          "value": 0.5408,
+          "t": 346,
+          "nodes": [
+            "FOOTER.mx-auto"
+          ]
+        }
+      ],
+      "lcp": 112,
+      "api": [
+        {
+          "url": "/api/auth/state",
+          "status": 200,
+          "ms": 27
+        },
+        {
+          "url": "/api/projects?status=active",
+          "status": 200,
+          "ms": 20
+        }
+      ]
+    },
+    "project-desktop": {
+      "cls": 0.6991,
+      "shifts": [
+        {
+          "value": 0.585,
+          "t": 341,
+          "nodes": [
+            "FOOTER.mx-auto"
+          ]
+        },
+        {
+          "value": 0.1141,
+          "t": 138,
+          "nodes": [
+            "FOOTER.mx-auto",
+            "MAIN#top.mx-auto",
+            "BUTTON.glass-pill",
+            "A.flex"
+          ]
+        }
+      ],
+      "lcp": 416,
+      "api": [
+        {
+          "url": "/api/auth/state",
+          "status": 200,
+          "ms": 50
+        },
+        {
+          "url": "/api/users",
+          "status": 200,
+          "ms": 37
+        },
+        {
+          "url": "/api/projects/656dd717-aab6-434f-90b0-df263c244588/tags",
+          "status": 200,
+          "ms": 141
+        },
+        {
+          "url": "/api/projects/656dd717-aab6-434f-90b0-df263c244588/proposals",
+          "status": 200,
+          "ms": 142
+        },
+        {
+          "url": "/api/projects/656dd717-aab6-434f-90b0-df263c244588",
+          "status": 200,
+          "ms": 157
+        },
+        {
+          "url": "/api/projects/656dd717-aab6-434f-90b0-df263c244588/phases",
+          "status": 200,
+          "ms": 170
+        },
+        {
+          "url": "/api/projects/656dd717-aab6-434f-90b0-df263c244588/proposals?status=pending",
+          "status": 200,
+          "ms": 83
+        },
+        {
+          "url": "/api/projects/656dd717-aab6-434f-90b0-df263c244588/messages",
+          "status": 200,
+          "ms": 74
+        },
+        {
+          "url": "/api/projects/656dd717-aab6-434f-90b0-df263c244588/messages",
+          "status": 200,
+          "ms": 29
+        }
+      ]
+    },
+    "canvas-desktop": {
+      "cls": 0.4659,
+      "shifts": [
+        {
+          "value": 0.3516,
+          "t": 393,
+          "nodes": [
+            "MAIN#top.mx-auto",
+            "FOOTER.mx-auto",
+            "svg"
+          ]
+        },
+        {
+          "value": 0.1141,
+          "t": 111,
+          "nodes": [
+            "FOOTER.mx-auto",
+            "MAIN#top.mx-auto",
+            "BUTTON.glass-pill",
+            "A.flex"
+          ]
+        },
+        {
+          "value": 0.0002,
+          "t": 573,
+          "nodes": [
+            "#text"
+          ]
+        }
+      ],
+      "lcp": 132,
+      "api": [
+        {
+          "url": "/api/auth/state",
+          "status": 200,
+          "ms": 19
+        },
+        {
+          "url": "/api/projects/656dd717-aab6-434f-90b0-df263c244588/canvas",
+          "status": 200,
+          "ms": 48
+        },
+        {
+          "url": "/api/projects/656dd717-aab6-434f-90b0-df263c244588/tags",
+          "status": 200,
+          "ms": 138
+        },
+        {
+          "url": "/api/projects/656dd717-aab6-434f-90b0-df263c244588",
+          "status": 200,
+          "ms": 145
+        },
+        {
+          "url": "/api/projects/656dd717-aab6-434f-90b0-df263c244588/canvas",
+          "status": 200,
+          "ms": 30
+        }
+      ]
+    },
+    "login-mobile": {
+      "cls": 0,
+      "shifts": [],
+      "lcp": 80,
+      "api": [
+        {
+          "url": "/api/auth/state",
+          "status": 200,
+          "ms": 13
+        }
+      ]
+    },
+    "dashboard-mobile": {
+      "cls": 0,
+      "shifts": [],
+      "lcp": 92,
+      "api": [
+        {
+          "url": "/api/auth/state",
+          "status": 200,
+          "ms": 28
+        },
+        {
+          "url": "/api/projects?status=active",
+          "status": 200,
+          "ms": 31
+        }
+      ]
+    },
+    "project-mobile": {
+      "cls": 0,
+      "shifts": [],
+      "lcp": 80,
+      "api": [
+        {
+          "url": "/api/auth/state",
+          "status": 200,
+          "ms": 28
+        },
+        {
+          "url": "/api/users",
+          "status": 200,
+          "ms": 25
+        },
+        {
+          "url": "/api/projects/656dd717-aab6-434f-90b0-df263c244588/tags",
+          "status": 200,
+          "ms": 99
+        },
+        {
+          "url": "/api/projects/656dd717-aab6-434f-90b0-df263c244588/proposals",
+          "status": 200,
+          "ms": 99
+        },
+        {
+          "url": "/api/projects/656dd717-aab6-434f-90b0-df263c244588",
+          "status": 200,
+          "ms": 111
+        },
+        {
+          "url": "/api/projects/656dd717-aab6-434f-90b0-df263c244588/phases",
+          "status": 200,
+          "ms": 118
+        },
+        {
+          "url": "/api/projects/656dd717-aab6-434f-90b0-df263c244588/proposals?status=pending",
+          "status": 200,
+          "ms": 36
+        },
+        {
+          "url": "/api/projects/656dd717-aab6-434f-90b0-df263c244588/messages",
+          "status": 200,
+          "ms": 42
+        },
+        {
+          "url": "/api/projects/656dd717-aab6-434f-90b0-df263c244588/messages",
+          "status": 200,
+          "ms": 31
+        }
+      ]
+    }
+  },
+  "axe": {
+    "login-desktop": [
+      {
+        "id": "heading-order",
+        "impact": "moderate",
+        "nodes": 1,
+        "target": "nav > h3"
+      }
+    ],
+    "dashboard-desktop": [
+      {
+        "id": "heading-order",
+        "impact": "moderate",
+        "nodes": 1,
+        "target": "nav > h3"
+      },
+      {
+        "id": "landmark-unique",
+        "impact": "moderate",
+        "nodes": 1,
+        "target": ".lg\\:flex"
+      }
+    ],
+    "project-desktop": [
+      {
+        "id": "aria-prohibited-attr",
+        "impact": "serious",
+        "nodes": 1,
+        "target": "span[aria-label=\"آنلاین\"]"
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": 4,
+        "target": ".gap-2.flex-wrap.flex > .py-2:nth-child(2)"
+      },
+      {
+        "id": "landmark-unique",
+        "impact": "moderate",
+        "nodes": 1,
+        "target": ".lg\\:flex"
+      },
+      {
+        "id": "select-name",
+        "impact": "critical",
+        "nodes": 2,
+        "target": "select[required=\"\"]"
+      }
+    ],
+    "canvas-desktop": [
+      {
+        "id": "heading-order",
+        "impact": "moderate",
+        "nodes": 1,
+        "target": "nav > h3"
+      },
+      {
+        "id": "landmark-unique",
+        "impact": "moderate",
+        "nodes": 1,
+        "target": ".gap-2"
+      }
+    ],
+    "login-mobile": [
+      {
+        "id": "heading-order",
+        "impact": "moderate",
+        "nodes": 1,
+        "target": "nav > h3"
+      }
+    ],
+    "project-mobile": [
+      {
+        "id": "aria-prohibited-attr",
+        "impact": "serious",
+        "nodes": 1,
+        "target": "span[aria-label=\"آنلاین\"]"
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": 7,
+        "target": ".py-1.px-3.text-xs:nth-child(2)"
+      },
+      {
+        "id": "select-name",
+        "impact": "critical",
+        "nodes": 2,
+        "target": "select[required=\"\"]"
+      }
+    ],
+    "notfound-desktop": [
+      {
+        "id": "heading-order",
+        "impact": "moderate",
+        "nodes": 1,
+        "target": "nav > h3"
+      }
+    ]
+  },
+  "overflow": {
+    "login-desktop": {
+      "scrollW": 1280,
+      "clientW": 1280,
+      "overflow": false
+    },
+    "dashboard-desktop": {
+      "scrollW": 1280,
+      "clientW": 1280,
+      "overflow": false
+    },
+    "project-desktop": {
+      "scrollW": 1280,
+      "clientW": 1280,
+      "overflow": false
+    },
+    "canvas-desktop": {
+      "scrollW": 1280,
+      "clientW": 1280,
+      "overflow": false
+    },
+    "login-mobile": {
+      "scrollW": 390,
+      "clientW": 390,
+      "overflow": false
+    },
+    "dashboard-mobile": {
+      "scrollW": 390,
+      "clientW": 390,
+      "overflow": false
+    },
+    "project-mobile": {
+      "scrollW": 390,
+      "clientW": 390,
+      "overflow": false
+    }
+  },
+  "ux": {
+    "dashboard-has-projects": true,
+    "project-id": "656dd717-aab6-434f-90b0-df263c244588",
+    "project-countdown-fa": true,
+    "project-empty-chat-hint": true,
+    "canvas-hint-visible": true,
+    "theme-toggle-clickable": true,
+    "theme-attr-after-toggle": "light",
+    "custom-404": false,
+    "tab-order-login": [
+      "a outline=y",
+      "button[button] outline=y",
+      "input[email] outline=n",
+      "input[password] outline=n",
+      "button[button] outline=y",
+      "button[button] outline=y"
+    ]
+  },
+  "timings": {
+    "login-to-dashboard-ms": 2561
+  },
+  "notes": []
+}
