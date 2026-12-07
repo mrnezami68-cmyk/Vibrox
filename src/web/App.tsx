@@ -96,7 +96,7 @@ function UserMenuItems({
         <a href={`/profile/${user.id}`} className={itemCls} onClick={go}>{t.menu.changePassword}</a>
         <a href="/users" className={itemCls} onClick={go}>{t.menu.members}</a>
         {user.role === 'admin' ? (
-          <a href="/admin" className={itemCls} onClick={go}>{t.menu.admin}</a>
+          <a href="/settings" className={itemCls} onClick={go}>{t.menu.admin}</a>
         ) : null}
         <button
           type="button"
@@ -187,7 +187,7 @@ function Header({
             <a href="/" className="glass-pill rounded-full px-4 py-1.5 transition hover:opacity-80">{t.nav.dashboard}</a>
             <a href="/users" className="glass-pill rounded-full px-4 py-1.5 transition hover:opacity-80">{t.menu.members}</a>
             {user.role === 'admin' ? (
-              <a href="/admin" className="glass-pill rounded-full px-4 py-1.5 transition hover:opacity-80">{t.menu.admin}</a>
+              <a href="/settings" className="glass-pill rounded-full px-4 py-1.5 transition hover:opacity-80">{t.menu.admin}</a>
             ) : null}
           </nav>
         ) : (
@@ -229,7 +229,7 @@ function Header({
                 <a href="/" onClick={closeMenu} className="glass-pill rounded-full px-4 py-2 text-center text-sm font-bold transition hover:opacity-80">{t.nav.dashboard}</a>
                 <a href="/users" onClick={closeMenu} className="glass-pill rounded-full px-4 py-2 text-center text-sm font-bold transition hover:opacity-80">{t.menu.members}</a>
                 {user.role === 'admin' ? (
-                  <a href="/admin" onClick={closeMenu} className="glass-pill rounded-full px-4 py-2 text-center text-sm font-bold transition hover:opacity-80">{t.menu.admin}</a>
+                  <a href="/settings" onClick={closeMenu} className="glass-pill rounded-full px-4 py-2 text-center text-sm font-bold transition hover:opacity-80">{t.menu.admin}</a>
                 ) : null}
               </nav>
             ) : null}
@@ -275,7 +275,7 @@ function Footer({ user }: { user: PublicUser | null }) {
               <li><a className="transition hover:opacity-80" href="/">{t.nav.dashboard}</a></li>
               <li><a className="transition hover:opacity-80" href="/users">{t.menu.members}</a></li>
               {user?.role === 'admin' ? (
-                <li><a className="transition hover:opacity-80" href="/admin">{t.menu.admin}</a></li>
+                <li><a className="transition hover:opacity-80" href="/settings">{t.menu.admin}</a></li>
               ) : null}
             </ul>
           </nav>
@@ -455,7 +455,7 @@ export default function App() {
     content = <ProfilePage id={segments[1]} me={auth.user} onMeUpdated={onMeUpdated} />;
   } else if (segments[0] === 'users') {
     content = <UsersPage me={auth.user} />;
-  } else if (segments[0] === 'admin') {
+  } else if (segments[0] === 'admin' || segments[0] === 'settings') {
     content = auth.user.role === 'admin' ? <AdminPage me={auth.user} /> : <ErrorSection code="403" />;
   } else if (segments[0] === 'projects' && segments[1] && segments[2] === 'canvas') {
     content = (

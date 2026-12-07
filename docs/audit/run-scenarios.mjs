@@ -26,6 +26,7 @@ async function newPage(browser, { mobile = false } = {}) {
       ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
       : { viewport: { width: 1280, height: 800 } },
   );
+  if (process.env.NO_SW) await ctx.route('**/sw.js', (r) => r.abort());
   const page = await ctx.newPage();
   await page.addInitScript(() => {
     window.__perf = { cls: 0, shifts: [], lcp: 0, api: [] };

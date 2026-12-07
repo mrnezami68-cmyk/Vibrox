@@ -3,6 +3,7 @@ import { ensureMigrations } from './db/migrations';
 import type { AppEnv } from './types';
 import { csrfGuard, loadUser } from './auth/middleware';
 import { authRoutes } from './auth/routes';
+import { APP_VERSION } from './version';
 import { userRoutes } from './users/routes';
 import { adminRoutes } from './admin/routes';
 import { projectsRoutes } from './projects/routes';
@@ -12,6 +13,7 @@ import { filesRoutes } from './projects/files';
 import { messagesRoutes } from './projects/messages';
 import { ProjectRoom } from './projects/room';
 import { canvasRoutes } from './projects/canvas';
+import { searchRoutes } from './projects/search';
 
 /**
  * Worker تک‌ورودی برنامه.
@@ -49,9 +51,10 @@ app.route('/api/projects', tagsRoutes);
 app.route('/api/projects', filesRoutes);
 app.route('/api/projects', messagesRoutes);
 app.route('/api/projects', canvasRoutes);
+app.route('/api/projects', searchRoutes);
 
 app.get('/api/health', (c) =>
-  c.json({ ok: true, service: 'shared-canvas', step: 4, realtime: 'ws', version: '0.1.0' }),
+  c.json({ ok: true, service: 'shared-canvas', step: 4, realtime: 'ws', version: APP_VERSION }),
 );
 
 app.get('/api/health/bindings', (c) =>

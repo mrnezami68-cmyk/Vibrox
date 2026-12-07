@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { api, ApiError, projectWsUrl } from '../api';
 import type {
+  SearchHit,
   ChatMessage,
   Phase,
   PhaseInput,
@@ -158,11 +159,13 @@ function ChatPanel({
   phaseId,
   canManage,
   title,
+  focusMessage,
 }: {
   projectId: string;
   phaseId: string | null;
   canManage: boolean;
   title: string;
+  focusMessage?: { id: string; n: number } | null;
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
@@ -179,6 +182,9 @@ function ChatPanel({
   const [unread, setUnread] = useState(0);
   const [hasOlder, setHasOlder] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
+  const [highlightId, setHighlightId] = useState<string | null>(null);
+  const focusRef = useRef<string | null>(null);
+  const focusPagesRef = useRef(0);
 
   // گام ۷ — بارگذاری اولیه: جدیدترین ۵۰ پیام + شمار خوانده‌نشده (چت پروژه).
   const load = useCallback(async () => {
@@ -395,6 +401,33 @@ function ChatPanel({
   };
 
   // گام ۷ — صفحهٔ قدیمی‌تر تاریخچه؛ موقعیت اسکرول با جبران اندازه حفظ می‌شود.
+  // گام ۸ — پرش از جستجو به پیام: در صفحهٔ بارگذاری‌شده می‌جوییم؛ نبود → قبلی‌تر
+  useEffect(() => {
+    if (!focusMessage) return;
+    focusRef.current = focusMessage.id;
+    focusPagesRef.current = 0;
+  }, [focusMessage]);
+
+  useEffect(() => {
+    const target = focusRef.current;
+    if (!target) return;
+    const el = scrollRef.current;
+    if (!el) return;
+    const node = el.querySelector<HTMLElement>(`[data-message-id="${target}"]`);
+    if (node) {
+      focusRef.current = null;
+      node.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      setHighlightId(target);
+      const timer = window.setTimeout(() => setHighlightId(null), 2600);
+      return () => window.clearTimeout(timer);
+    }
+    if (hasOlder && !loadingOlder && focusPagesRef.current < 5) {
+      focusPagesRef.current += 1;
+      void loadOlder();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages, hasOlder, loadingOlder]);
+
   const loadOlder = async () => {
     const list = messagesRef.current;
     if (!list.length || loadingOlder) return;
@@ -471,7 +504,16 @@ function ChatPanel({
           </button>
         ) : null}
         {messages.map((m) => (
-          <div key={m.id} className="flex items-start gap-2.5">
+          <div
+            key={m.id}
+            data-message-id={m.id}
+            className="flex items-start gap-2.5 rounded-xl transition"
+            style={
+              highlightId === m.id
+                ? { background: 'color-mix(in srgb, var(--accent) 20%, transparent)' }
+                : undefined
+            }
+          >
             <Avatar userId={m.userId} name={m.userName} hasAvatar={m.hasAvatar} avatarUpdatedAt={m.avatarUpdatedAt} className="h-8 w-8 text-[10px]" />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline gap-2">
@@ -736,7 +778,7 @@ function PhaseCard({
   const availableTags = projectTags.filter((tg) => !phase.tags.some((pt) => pt.id === tg.id));
 
   return (
-    <article className="glass px-5 py-6 sm:px-7">
+    <article data-phase-id={phase.id} className="glass px-5 py-6 sm:px-7">
       <div className="flex flex-wrap items-start gap-3">
         <span
           className="glass-pill grid h-10 w-10 flex-none place-items-center rounded-full font-mono text-sm font-bold"
@@ -1135,6 +1177,115 @@ export function ProjectsPage({ me }: { me: PublicUser }) {
 
 /* ---------------- صفحه پروژه ---------------- */
 
+/** گام ۸ — جستجوی متنی در پروژه؛ پنل نتایج و پرش به منبع (onHit). */
+function SearchSection({ projectId, onHit }: { projectId: string; onHit: (hit: SearchHit) => void }) {
+  const [q, setQ] = useState('');
+  const [hits, setHits] = useState<SearchHit[] | null>(null);
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const timerRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    const query = q.trim();
+    window.clearTimeout(timerRef.current);
+    if (!query) {
+      setHits(null);
+      setOpen(false);
+      return;
+    }
+    timerRef.current = window.setTimeout(() => {
+      api
+        .search(projectId, query)
+        .then((r) => {
+          setHits(r.hits);
+          setOpen(true);
+          setError(null);
+        })
+        .catch((err) => setError(toMessage(err)));
+    }, 300);
+    return () => window.clearTimeout(timerRef.current);
+  }, [q, projectId]);
+
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, []);
+
+  const typeLabel = (type: SearchHit['type']) =>
+    type === 'card'
+      ? t.search.typeCard
+      : type === 'message'
+        ? t.search.typeMessage
+        : type === 'phase'
+          ? t.search.typePhase
+          : type === 'tag'
+            ? t.search.typeTag
+            : type === 'proposal'
+              ? t.search.typeProposal
+              : t.search.typeFile;
+
+  return (
+    <div ref={boxRef} className="relative">
+      <input
+        type="search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        onFocus={() => {
+          if (hits) setOpen(true);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') setOpen(false);
+        }}
+        placeholder={t.search.placeholder}
+        aria-label={t.search.placeholder}
+        maxLength={24}
+        className="glass-pill w-full rounded-full px-5 py-2.5 text-sm outline-none"
+      />
+      {error ? (
+        <p role="alert" className="glass mt-2 px-4 py-2 text-xs">
+          {error}
+        </p>
+      ) : null}
+      {open && hits ? (
+        <div
+          className="glass absolute inset-x-0 top-full z-20 mt-2 max-h-80 overflow-y-auto rounded-3xl p-2"
+          style={{ background: 'color-mix(in srgb, var(--bg) 94%, transparent)' }}
+        >
+          {hits.length === 0 ? (
+            <p className="px-4 py-3 text-center text-sm" style={{ color: 'var(--muted)' }}>
+              {t.search.noResults}
+            </p>
+          ) : (
+            hits.map((h) => (
+              <button
+                key={`${h.type}:${h.id}`}
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  onHit(h);
+                }}
+                className="block w-full rounded-2xl px-4 py-3 text-start transition hover:bg-white/5"
+              >
+                <span className="text-[11px] font-bold" style={{ color: 'var(--accent-2-ink)' }}>
+                  {typeLabel(h.type)}
+                </span>
+                <p className="truncate text-sm font-bold">{h.title || typeLabel(h.type)}</p>
+                <p className="truncate text-xs" style={{ color: 'var(--muted)' }}>
+                  {h.snippet}
+                </p>
+              </button>
+            ))
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function ProjectPage({ id, me }: { id: string; me: PublicUser }) {
   const [project, setProject] = useState<Project | null>(null);
   const [phases, setPhases] = useState<Phase[] | null>(null);
@@ -1143,8 +1294,32 @@ export function ProjectPage({ id, me }: { id: string; me: PublicUser }) {
   const [allUsers, setAllUsers] = useState<UserSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [focusMessage, setFocusMessage] = useState<{ id: string; n: number } | null>(null);
 
   const canManage = project ? project.myRole === 'owner' || project.myRole === 'site-admin' : false;
+
+  /** گام ۸ — پرش از نتیجهٔ جستجو به منبع */
+  const handleSearchHit = (h: SearchHit) => {
+    if (h.type === 'card') {
+      window.location.href = `/projects/${id}/canvas?focus=${encodeURIComponent(h.nodeId ?? h.id)}`;
+      return;
+    }
+    if (h.type === 'message') {
+      setFocusMessage({ id: h.id, n: Date.now() });
+      document.querySelector('[data-chat-project]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    if (h.type === 'phase' || h.type === 'file') {
+      const el = h.phaseId ? document.querySelector(`[data-phase-id="${h.phaseId}"]`) : null;
+      (el ?? document.querySelector('[data-tags]'))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    if (h.type === 'proposal') {
+      document.querySelector('[data-proposals]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    document.querySelector('[data-tags]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const loadProject = useCallback(async () => {
     const res = await api.getProject(id);
@@ -1272,6 +1447,8 @@ export function ProjectPage({ id, me }: { id: string; me: PublicUser }) {
         ) : null}
       </section>
 
+      <SearchSection projectId={id} onHit={handleSearchHit} />
+
       <PassportSection project={project} canManage={canManage} onSaved={setProject} />
 
       <MembersSection
@@ -1282,6 +1459,7 @@ export function ProjectPage({ id, me }: { id: string; me: PublicUser }) {
         onChanged={async (members) => setProject((p) => (p ? { ...p, members } : p))}
       />
 
+      <div data-proposals>
       <ProposalsSection
         proposals={proposals}
         canManage={canManage}
@@ -1290,6 +1468,7 @@ export function ProjectPage({ id, me }: { id: string; me: PublicUser }) {
         onNotice={setNotice}
         onError={setError}
       />
+      </div>
 
       <PhasesSection
         projectId={project.id}
@@ -1302,9 +1481,17 @@ export function ProjectPage({ id, me }: { id: string; me: PublicUser }) {
         onNotice={setNotice}
       />
 
-      <SectionCard title={t.chat.projectChat}>
-        <ChatPanel projectId={project.id} phaseId={null} canManage={canManage} title={t.chat.projectChat} />
-      </SectionCard>
+      <div data-chat-project>
+        <SectionCard title={t.chat.projectChat}>
+          <ChatPanel
+            projectId={project.id}
+            phaseId={null}
+            canManage={canManage}
+            title={t.chat.projectChat}
+            focusMessage={focusMessage}
+          />
+        </SectionCard>
+      </div>
     </div>
   );
 }
@@ -1770,7 +1957,7 @@ function PhasesSection({
     >
       <FormError message={error} />
 
-      <form onSubmit={createTag} className="mb-6 flex flex-wrap items-center gap-2">
+      <form data-tags onSubmit={createTag} className="mb-6 flex flex-wrap items-center gap-2">
         <span className="text-sm font-bold">{t.phases.tags}:</span>
         {tags.map((tag) => (
           <span key={tag.id} className="glass-pill rounded-full px-3 py-1 text-xs font-bold" style={{ color: 'var(--accent-2-ink)' }}>

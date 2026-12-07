@@ -37,7 +37,8 @@
   --accent-2: #0090b8;
   --accent-2-ink: #007a9e;
   --accent-3: #cf00ba;
-  --accent-3-ink: #b800a8;
+  /* کنتراست ≥4.5 روی بج «خوانده‌نشده» (۱۱px) در تم روشن — WCAG AA */
+  --accent-3-ink: #9c0090;
   --blue: #315bff;
   --glass-bg: rgba(255, 255, 255, 0.62);
   --glass-strong: rgba(255, 255, 255, 0.88);

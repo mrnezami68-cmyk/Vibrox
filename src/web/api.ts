@@ -34,6 +34,19 @@ export interface AdminUser extends UserSummary {
   bio: string;
 }
 
+export type SearchHitType = 'card' | 'message' | 'phase' | 'tag' | 'proposal' | 'file';
+
+export interface SearchHit {
+  type: SearchHitType;
+  id: string;
+  title: string;
+  snippet: string;
+  nodeId?: string;
+  phaseId?: string | null;
+  createdAt?: string;
+  userName?: string;
+}
+
 export interface InviteInfo {
   id: string;
   email: string | null;
@@ -315,6 +328,19 @@ export const api = {
     }),
   adminDeleteInvite: (id: string) =>
     apiJson<{ ok: true }>(`/api/admin/invites/${id}`, { method: 'DELETE' }),
+  /** گام ۸ — پشتیبان کامل داده (فقط مدیر) */
+  adminBackup: async (): Promise<Blob> => {
+    const res = await fetch('/api/admin/backup', { credentials: 'same-origin' });
+    if (!res.ok) throw new Error('backup_failed');
+    return res.blob();
+  },
+  /** گام ۸ — جستجوی متنی در پروژه */
+  search: (projectId: string, q: string) =>
+    apiJson<{ ok: true; query: string; hits: SearchHit[] }>(
+      `/api/projects/${projectId}/search?q=${encodeURIComponent(q)}`,
+    ),
+  health: () =>
+    apiJson<{ ok: true; service: string; step: number; realtime: string; version: string }>('/api/health'),
   listProjects: (opts?: { status?: string; q?: string }) => {
     const params = new URLSearchParams();
     if (opts?.status) params.set('status', opts.status);

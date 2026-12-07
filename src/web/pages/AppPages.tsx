@@ -447,7 +447,9 @@ export function UsersPage({ me }: { me: PublicUser }) {
 }
 
 export function AdminPage({ me }: { me: PublicUser }) {
-  const [tab, setTab] = useState<'users' | 'invites'>('users');
+  const [tab, setTab] = useState<'users' | 'invites' | 'backup'>('users');
+  const [appVersion, setAppVersion] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState(false);
   const [users, setUsers] = useState<AdminUser[] | null>(null);
   const [invites, setInvites] = useState<InviteInfo[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -478,7 +480,32 @@ export function AdminPage({ me }: { me: PublicUser }) {
   useEffect(() => {
     void loadUsers();
     void loadInvites();
+    api
+      .health()
+      .then((r) => setAppVersion(r.version))
+      .catch(() => undefined);
   }, [loadUsers, loadInvites]);
+
+  /** گام ۸ — دانلود یک‌کلیکی پشتیبان کامل داده */
+  const downloadBackup = async () => {
+    setDownloading(true);
+    setError(null);
+    try {
+      const blob = await api.adminBackup();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `shared-canvas-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(toMessage(err));
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const makeResetLink = async (id: string) => {
     setError(null);
@@ -548,6 +575,7 @@ export function AdminPage({ me }: { me: PublicUser }) {
         {([
           ['users', t.admin.usersTab],
           ['invites', t.admin.invitesTab],
+          ['backup', t.admin.backupTab],
         ] as const).map(([key, label]) => (
           <button
             key={key}
@@ -619,7 +647,7 @@ export function AdminPage({ me }: { me: PublicUser }) {
             </article>
           ))}
         </div>
-      ) : (
+      ) : tab === 'invites' ? (
         <div>
           <form onSubmit={createInvite} className="glass mx-auto max-w-2xl px-8 py-8">
             <h2 className="font-bold">{t.admin.createInviteTitle}</h2>
@@ -673,7 +701,27 @@ export function AdminPage({ me }: { me: PublicUser }) {
             })}
           </div>
         </div>
-      )}
+      ) : tab === 'backup' ? (
+        <div className="mx-auto max-w-2xl space-y-6">
+          <div className="glass rounded-3xl px-6 py-6">
+            <h2 className="mb-2 text-lg font-bold">{t.admin.version}</h2>
+            <p className="text-sm" style={{ color: 'var(--muted)' }}>{appVersion ?? '—'}</p>
+          </div>
+          <div className="glass rounded-3xl px-6 py-6">
+            <h2 className="mb-2 text-lg font-bold">{t.admin.backupTab}</h2>
+            <p className="mb-4 text-sm" style={{ color: 'var(--muted)' }}>{t.admin.backupHint}</p>
+            <button
+              type="button"
+              onClick={() => void downloadBackup()}
+              disabled={downloading}
+              className="glass-pill rounded-full px-5 py-2.5 text-sm font-bold transition hover:opacity-80 disabled:opacity-50"
+              style={{ color: 'var(--accent-2-ink)' }}
+            >
+              ⬇ {downloading ? t.admin.backupBusy : t.admin.downloadBackup}
+            </button>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

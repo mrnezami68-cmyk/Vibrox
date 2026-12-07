@@ -207,6 +207,22 @@ export default function CanvasPage({
     }, 1000);
   }, [flush]);
 
+  // گام ۸ — باز شدن مستقیم با ?focus=<nodeId> (پرش از جستجوی پروژه)
+  useEffect(() => {
+    if (loading) return;
+    const params = new URLSearchParams(window.location.search);
+    const focusId = params.get('focus');
+    if (!focusId) return;
+    const node = nodes.find((n) => n.id === focusId);
+    if (!node) return;
+    instanceRef.current?.setCenter(node.position.x, node.position.y, { zoom: 1.1, duration: 400 });
+    setSelectedId(focusId);
+    params.delete('focus');
+    const qs = params.toString();
+    window.history.replaceState(null, '', window.location.pathname + (qs ? `?${qs}` : ''));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, nodes]);
+
   // بارگذاری اولیه — بدون PUT تا کاربر تغییری ندهد. اگر رویداد WS زودتر
   // رسیده باشد (lastApplied جدیدتر است) GET قدیمی‌تر اعمال نمی‌شود.
   useEffect(() => {

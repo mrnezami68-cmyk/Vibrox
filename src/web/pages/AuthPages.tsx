@@ -92,7 +92,7 @@ export function SetupPage({ onAuthed }: { onAuthed: (user: PublicUser) => void }
     try {
       const res = await api.setup({ name, email, password });
       onAuthed(res.user);
-      window.location.href = '/';
+      // هدایت بعد از ساخت مدیر با گارد مسیر انجام می‌شود (ناوبری دوم abort می‌شد).
     } catch (err) {
       setError(toMessage(err));
     } finally {
@@ -139,8 +139,7 @@ export function LoginPage({ onAuthed }: { onAuthed: (user: PublicUser) => void }
     try {
       const res = await api.login({ email, password, rememberDays: days });
       onAuthed(res.user);
-      const next = new URLSearchParams(window.location.search).get('next');
-      window.location.href = next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
+      // هدایت با گارد مسیر در App (همان منطق next) انجام می‌شود — ناوبری دوم abort می‌شد.
     } catch (err) {
       setError(toMessage(err));
     } finally {

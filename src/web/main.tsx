@@ -18,3 +18,10 @@ createRoot(rootEl).render(
     <App />
   </StrictMode>,
 );
+
+// گام ۸ — PWA: ثبت Service Worker فقط در ساخت نهایی (توسعه دست‌نخورده می‌ماند)
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+  });
+}
