@@ -227,3 +227,5 @@
 
 سوئیت‌ها: **۱۵۹/۱۵۹** (unit 5 + step4 41 + step6 23 + step5 26 + step41 28 + step7 36).
 سناریوها: CLS — login 0 · dashboard 0.0188 · project 0.0561 · canvas 0.0122 · موبایل 0؛ axe **۷/۷ بدون نقض**؛ overflow هر ۷ نما = false.
+
+**استقرار:** Version `753a3c5d-70d6-451e-b6e5-61bb44bb25e2` — باندل `index-Bht_MqP2.js`؛ چک زنده: نشانگرهای کد جدید (چیپ تگ `text-[9px]`، «ذخیره شد»، «آخرین ذخیره»، جبران فوری `scrollBehavior`) + health step4/ws + `migrationsApplied: 5` + canvas 401 بدون نشست + صفحات 200. مخزن: `mrnezami68-cmyk/Vibrox` (push `388e2bb..c2b2162`).
