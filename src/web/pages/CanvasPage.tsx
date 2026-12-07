@@ -121,6 +121,7 @@ export default function CanvasPage({
   const [exportMenu, setExportMenu] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [remoteNotice, setRemoteNotice] = useState(false);
 
   const nodesRef = useRef<IdeaNode[]>([]);
   const edgesRef = useRef<Edge[]>([]);
@@ -136,6 +137,7 @@ export default function CanvasPage({
   const lastAppliedRef = useRef('');
   const selectedIdRef = useRef<string | null>(null);
   selectedIdRef.current = selectedId;
+  const noticeTimerRef = useRef<number | undefined>(undefined);
 
   const flush = useCallback(async () => {
     if (savingRef.current || !dirtyRef.current) return;
@@ -234,6 +236,10 @@ export default function CanvasPage({
       setSelectedId((prev) => (prev && doc.nodes.some((n) => n.id === prev) ? prev : null));
       setUpdatedAt(remoteUpdatedAt);
       setSaveState('idle');
+      // P1-2: اعلان کوتاه «به‌روزرسانی از کاربر دیگر» — فقط وقتی واقعاً سند دور اعمال شد.
+      setRemoteNotice(true);
+      if (noticeTimerRef.current !== undefined) window.clearTimeout(noticeTimerRef.current);
+      noticeTimerRef.current = window.setTimeout(() => setRemoteNotice(false), 4000);
     },
     [setNodes, setEdges],
   );
@@ -259,27 +265,46 @@ export default function CanvasPage({
     [applyRemote, id],
   );
 
-  const { online } = useRoomSocket(id, handleRoomEvent);
+  const { live, online } = useRoomSocket(id, handleRoomEvent);
 
-  // شبکه ایمنی: حتی با WS وصل، هر ۳۰ ثانیه سند تازه می‌شود (هم‌سبک نرخ
-  // پولینگ چت) تا رویداد از‌دست‌رفته هرگز ماندگار نشود.
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      if (dirtyRef.current || savingRef.current || loading) return;
-      void (async () => {
-        try {
-          const res = await api.getCanvas(id);
-          applyRemote(res.canvas.doc, res.canvas.updatedAt);
-        } catch {
-          /* تلاش بعدی */
-        }
-      })();
-    }, 30000);
-    return () => window.clearInterval(timer);
+  const refreshRemote = useCallback(() => {
+    if (dirtyRef.current || savingRef.current || loading) return;
+    void (async () => {
+      try {
+        const res = await api.getCanvas(id);
+        applyRemote(res.canvas.doc, res.canvas.updatedAt);
+      } catch {
+        /* پولینگ بعدی جبران می‌کند */
+      }
+    })();
   }, [id, applyRemote, loading]);
+
+  // P1-1: پس از هر اتصال/اتصال مجدد WS یک GET — پنجرهٔ کور بین GET اولیه و
+  // onopen به صفر می‌رود؛ قواعد lastApplied جلوی اعمال تکراری/قدیمی را می‌گیرد.
+  useEffect(() => {
+    if (live) refreshRemote();
+  }, [live, refreshRemote]);
+
+  // P1-4: شبکه ایمنی هر ۳۰ ثانیه — در تب مخفی متوقف و هنگام بازگشت تازه می‌شود.
+  useEffect(() => {
+    let paused = document.hidden;
+    const timer = window.setInterval(() => {
+      if (!paused) refreshRemote();
+    }, 30000);
+    const onVisibility = () => {
+      paused = document.hidden;
+      if (!paused) refreshRemote();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [refreshRemote]);
 
   useEffect(() => () => {
     if (timerRef.current !== undefined) window.clearTimeout(timerRef.current);
+    if (noticeTimerRef.current !== undefined) window.clearTimeout(noticeTimerRef.current);
   }, []);
 
   // v13: خود hook تغییرات را اعمال می‌کند؛ ما فقط «ذخیره‌پذیر»ها را زمان‌بندی
@@ -397,6 +422,16 @@ export default function CanvasPage({
     void instanceRef.current?.fitView({ padding: 0.2, duration: 300 });
   }, []);
 
+  // P1-3: بستن منوی خروجی با Escape.
+  useEffect(() => {
+    if (!exportMenu) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setExportMenu(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [exportMenu]);
+
   /**
    * گام ۶ — خروجی PNG/PDF (ایدهٔ کاربر): fitView تا کل محتوا در قاب بیاید،
    * بعد عکس از ناحیهٔ نقاشی (بدون کنترل‌ها/minimap/پنل) و ساخت فایل سمت
@@ -512,6 +547,11 @@ export default function CanvasPage({
         </span>
         <span className="flex-1" />
         {saveChip}
+        {remoteNotice ? (
+          <span className="glass-pill rounded-full px-3 py-1 text-[11px] font-bold" style={{ color: 'var(--accent-2)' }}>
+            ⇄ {t.canvas.remoteUpdated}
+          </span>
+        ) : null}
         {/* presence — از hello/presence همان اتصال WS بوم (گام ۶) */}
         {online.map((u) => (
           <span key={u.userId} className="relative inline-block" title={u.name}>
@@ -539,6 +579,8 @@ export default function CanvasPage({
             disabled={nodes.length === 0 || loading || exporting}
             className="glass-pill rounded-full px-4 py-2 text-sm font-bold transition hover:opacity-80 disabled:opacity-40"
             title={nodes.length === 0 ? t.canvas.exportEmpty : undefined}
+            aria-haspopup="menu"
+            aria-expanded={exportMenu}
           >
             ⇩ {exporting ? t.canvas.exporting : t.canvas.export}
           </button>
@@ -546,11 +588,14 @@ export default function CanvasPage({
             <>
               <div className="fixed inset-0 z-40" onClick={() => setExportMenu(false)} />
               <div
+                role="menu"
+                aria-label={t.canvas.export}
                 className="glass absolute right-0 top-full z-50 mt-2 w-44 rounded-2xl p-1.5"
                 style={{ background: 'color-mix(in srgb, var(--bg) 90%, transparent)' }}
               >
                 <button
                   type="button"
+                  role="menuitem"
                   onClick={() => void exportImage('png')}
                   className="w-full rounded-xl px-3 py-2 text-start text-sm font-bold transition hover:opacity-80"
                 >
@@ -558,6 +603,7 @@ export default function CanvasPage({
                 </button>
                 <button
                   type="button"
+                  role="menuitem"
                   onClick={() => void exportImage('pdf')}
                   className="w-full rounded-xl px-3 py-2 text-start text-sm font-bold transition hover:opacity-80"
                 >

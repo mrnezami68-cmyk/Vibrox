@@ -397,6 +397,7 @@ export const fa = {
     exportPdf: 'PDF — سند',
     exportError: 'خطا در تهیه خروجی',
     exportEmpty: 'ابتدا کارتی بسازید',
+    remoteUpdated: 'سند از طرف کاربر دیگر به‌روز شد',
   },
 } as const;
 

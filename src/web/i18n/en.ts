@@ -383,5 +383,6 @@ export const en = {
     exportPdf: 'PDF — document',
     exportError: 'Export failed',
     exportEmpty: 'Create a card first',
+    remoteUpdated: 'Canvas updated by another user',
   },
 } as const;
