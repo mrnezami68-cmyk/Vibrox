@@ -409,7 +409,11 @@ function ChatPanel({
         const prevHeight = el.scrollHeight;
         setMessages((prev) => [...older, ...prev]);
         requestAnimationFrame(() => {
+          // جبران فوری (بی‌اثر کردن smooth استایل) تا دیدگاه بدون پرش جابه‌جا شود
+          const prevBehavior = el.style.scrollBehavior;
+          el.style.scrollBehavior = 'auto';
           el.scrollTop += el.scrollHeight - prevHeight;
+          el.style.scrollBehavior = prevBehavior;
         });
       }
     } catch {

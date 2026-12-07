@@ -3,7 +3,7 @@
  * بارگذاری تنبل از App.tsx؛ استایل شیشه‌ای هم‌سبک با بقیه سایت و چیدمان
  * مینیمال با فضای باز: نوار بالای باریک، پنل ویرایش فقط هنگام انتخاب کارت.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import {
   ReactFlow,
@@ -41,6 +41,11 @@ type IdeaNode = Node<CardData>;
 const COLORS = ['', '#8B2CFF', '#00D9FF', '#F000D8', '#315BFF'];
 
 function IdeaNodeCard({ data, selected }: NodeProps<IdeaNode>) {
+  const projectTags = useContext(TagsContext);
+  const cardTags = (data.tags ?? [])
+    .map((id) => projectTags.find((tg) => tg.id === id))
+    .filter((tg): tg is ProjectTag => !!tg)
+    .slice(0, 5);
   return (
     <div
       className="glass rounded-2xl px-4 py-3"
@@ -71,6 +76,19 @@ function IdeaNodeCard({ data, selected }: NodeProps<IdeaNode>) {
               {data.body}
             </p>
           ) : null}
+          {cardTags.length ? (
+            <div className="mt-1.5 flex flex-wrap gap-1">
+              {cardTags.map((tg) => (
+                <span
+                  key={tg.id}
+                  className="rounded-full px-1.5 py-0.5 text-[9px] font-bold"
+                  style={{ background: tg.color || 'var(--accent)', color: '#fff' }}
+                >
+                  {tg.name}
+                </span>
+              ))}
+            </div>
+          ) : null}
         </div>
       </div>
       <Handle type="source" position={Position.Right} />
@@ -79,6 +97,9 @@ function IdeaNodeCard({ data, selected }: NodeProps<IdeaNode>) {
 }
 
 const nodeTypes = { idea: IdeaNodeCard };
+
+/** تگ‌های پروژه برای نمایش روی کارت — فقط نمایشی؛ در سند ذخیره نمی‌شود. */
+const TagsContext = createContext<ProjectTag[]>([]);
 
 /** حذف فیلدهای داخلی React Flow قبل از ذخیره — سند تمیز و کوچک. */
 function toDoc(nodes: IdeaNode[], edges: Edge[]): CanvasDoc {
@@ -119,6 +140,11 @@ export default function CanvasPage({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [saveErrorCode, setSaveErrorCode] = useState<string | null>(null);
+  useEffect(() => {
+    if (saveState !== 'saved') return;
+    const timer = window.setTimeout(() => setSaveState('idle'), 2500);
+    return () => window.clearTimeout(timer);
+  }, [saveState]);
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const [projectName, setProjectName] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -578,6 +604,7 @@ export default function CanvasPage({
     ) : saveState === 'saved' ? (
       <span className="text-xs font-bold" style={{ color: 'var(--accent-2-ink)' }}>
         ✓ {t.canvas.saved}
+        {lastSavedBy ? ` — ${lastSavedBy}` : ''}
       </span>
     ) : updatedAt ? (
       <span className="hidden text-[11px] sm:inline" style={{ color: 'var(--muted)' }}>
@@ -741,6 +768,7 @@ export default function CanvasPage({
         className="glass relative h-[calc(100dvh-15rem)] min-h-[480px] overflow-hidden !rounded-3xl"
         onDoubleClick={onDoubleClick}
       >
+        <TagsContext.Provider value={projectTags}>
         <ReactFlow
           nodes={rfNodes}
           edges={edges}
@@ -774,6 +802,7 @@ export default function CanvasPage({
             style={{ width: 148, height: 96 }}
           />
         </ReactFlow>
+        </TagsContext.Provider>
 
         {loading ? (
           <div className="absolute inset-0 grid place-items-center" style={{ background: 'color-mix(in srgb, var(--bg) 55%, transparent)' }}>

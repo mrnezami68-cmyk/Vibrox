@@ -3,12 +3,12 @@
     "login-desktop": {
       "cls": 0,
       "shifts": [],
-      "lcp": 132,
+      "lcp": 96,
       "api": [
         {
           "url": "/api/auth/state",
           "status": 200,
-          "ms": 16
+          "ms": 13
         }
       ]
     },
@@ -17,30 +17,30 @@
       "shifts": [
         {
           "value": 0.0177,
-          "t": 378,
+          "t": 334,
           "nodes": [
             "FOOTER.mx-auto"
           ]
         },
         {
           "value": 0.0011,
-          "t": 123,
+          "t": 94,
           "nodes": [
             "BUTTON.glass-pill"
           ]
         }
       ],
-      "lcp": 396,
+      "lcp": 352,
       "api": [
         {
           "url": "/api/auth/state",
           "status": 200,
-          "ms": 30
+          "ms": 17
         },
         {
           "url": "/api/projects?status=active",
           "status": 200,
-          "ms": 16
+          "ms": 12
         }
       ]
     },
@@ -49,101 +49,163 @@
       "shifts": [
         {
           "value": 0.055,
-          "t": 172,
+          "t": 199,
           "nodes": [
             "FOOTER.mx-auto"
           ]
         },
         {
           "value": 0.0011,
-          "t": 115,
+          "t": 106,
           "nodes": [
             "BUTTON.glass-pill"
           ]
         }
       ],
-      "lcp": 220,
+      "lcp": 244,
       "api": [
         {
           "url": "/api/auth/state",
           "status": 200,
-          "ms": 21
+          "ms": 18
         },
         {
-          "url": "/api/projects/429a5972-e139-414b-a61f-7ef50814c6ce",
+          "url": "/api/projects/b21f20e4-fe48-49db-8f03-ff5534c1e208",
           "status": 200,
-          "ms": 27
+          "ms": 25
         },
         {
-          "url": "/api/projects/429a5972-e139-414b-a61f-7ef50814c6ce/tags",
+          "url": "/api/projects/b21f20e4-fe48-49db-8f03-ff5534c1e208/tags",
           "status": 200,
-          "ms": 86
+          "ms": 63
         },
         {
-          "url": "/api/projects/429a5972-e139-414b-a61f-7ef50814c6ce/proposals",
+          "url": "/api/projects/b21f20e4-fe48-49db-8f03-ff5534c1e208/proposals",
           "status": 200,
-          "ms": 86
+          "ms": 82
         },
         {
-          "url": "/api/projects/429a5972-e139-414b-a61f-7ef50814c6ce/phases",
+          "url": "/api/projects/b21f20e4-fe48-49db-8f03-ff5534c1e208/phases",
           "status": 200,
-          "ms": 99
+          "ms": 103
         },
         {
           "url": "/api/users",
           "status": 200,
-          "ms": 106
+          "ms": 121
         },
         {
-          "url": "/api/projects/429a5972-e139-414b-a61f-7ef50814c6ce/proposals?status=pending",
+          "url": "/api/projects/b21f20e4-fe48-49db-8f03-ff5534c1e208/proposals?status=pending",
           "status": 200,
-          "ms": 106
+          "ms": 121
         },
         {
-          "url": "/api/projects/429a5972-e139-414b-a61f-7ef50814c6ce/messages",
+          "url": "/api/projects/b21f20e4-fe48-49db-8f03-ff5534c1e208/messages",
           "status": 200,
-          "ms": 39
+          "ms": 42
         },
         {
-          "url": "/api/projects/429a5972-e139-414b-a61f-7ef50814c6ce/messages",
+          "url": "/api/projects/b21f20e4-fe48-49db-8f03-ff5534c1e208/messages",
           "status": 200,
-          "ms": 22
+          "ms": 18
         }
       ]
     },
     "canvas-desktop": {
-      "cls": 0.0121,
+      "cls": 0.0122,
       "shifts": [
         {
           "value": 0.0108,
-          "t": 367,
+          "t": 358,
           "nodes": [
             "MAIN#top.mx-auto"
           ]
         },
         {
           "value": 0.0011,
-          "t": 121,
+          "t": 94,
           "nodes": [
             "BUTTON.glass-pill"
           ]
         },
         {
-          "value": 0.0002,
-          "t": 470,
+          "value": 0.0003,
+          "t": 462,
           "nodes": [
-            "#text"
+            "#text",
+            "SPAN.flex"
           ]
         },
         {
           "value": 0,
-          "t": 444,
+          "t": 445,
           "nodes": [
-            "SPAN.flex"
+            "SPAN.h-2"
           ]
         }
       ],
-      "lcp": 412,
+      "lcp": 384,
+      "api": [
+        {
+          "url": "/api/auth/state",
+          "status": 200,
+          "ms": 23
+        },
+        {
+          "url": "/api/projects/b21f20e4-fe48-49db-8f03-ff5534c1e208/canvas",
+          "status": 200,
+          "ms": 80
+        },
+        {
+          "url": "/api/projects/b21f20e4-fe48-49db-8f03-ff5534c1e208/tags",
+          "status": 200,
+          "ms": 78
+        },
+        {
+          "url": "/api/projects/b21f20e4-fe48-49db-8f03-ff5534c1e208",
+          "status": 200,
+          "ms": 81
+        },
+        {
+          "url": "/api/projects/b21f20e4-fe48-49db-8f03-ff5534c1e208/canvas",
+          "status": 200,
+          "ms": 14
+        }
+      ]
+    },
+    "login-mobile": {
+      "cls": 0,
+      "shifts": [],
+      "lcp": 64,
+      "api": [
+        {
+          "url": "/api/auth/state",
+          "status": 200,
+          "ms": 11
+        }
+      ]
+    },
+    "dashboard-mobile": {
+      "cls": 0,
+      "shifts": [],
+      "lcp": 332,
+      "api": [
+        {
+          "url": "/api/auth/state",
+          "status": 200,
+          "ms": 15
+        },
+        {
+          "url": "/api/projects?status=active",
+          "status": 200,
+          "ms": 12
+        }
+      ]
+    },
+    "project-mobile": {
+      "cls": 0,
+      "shifts": [],
+      "lcp": 232,
       "api": [
         {
           "url": "/api/auth/state",
@@ -151,105 +213,44 @@
           "ms": 19
         },
         {
-          "url": "/api/projects/429a5972-e139-414b-a61f-7ef50814c6ce/canvas",
-          "status": 200,
-          "ms": 28
-        },
-        {
-          "url": "/api/projects/429a5972-e139-414b-a61f-7ef50814c6ce/tags",
-          "status": 200,
-          "ms": 76
-        },
-        {
-          "url": "/api/projects/429a5972-e139-414b-a61f-7ef50814c6ce",
-          "status": 200,
-          "ms": 78
-        },
-        {
-          "url": "/api/projects/429a5972-e139-414b-a61f-7ef50814c6ce/canvas",
-          "status": 200,
-          "ms": 16
-        }
-      ]
-    },
-    "login-mobile": {
-      "cls": 0,
-      "shifts": [],
-      "lcp": 80,
-      "api": [
-        {
-          "url": "/api/auth/state",
-          "status": 200,
-          "ms": 12
-        }
-      ]
-    },
-    "dashboard-mobile": {
-      "cls": 0,
-      "shifts": [],
-      "lcp": 360,
-      "api": [
-        {
-          "url": "/api/auth/state",
-          "status": 200,
-          "ms": 28
-        },
-        {
-          "url": "/api/projects?status=active",
-          "status": 200,
-          "ms": 16
-        }
-      ]
-    },
-    "project-mobile": {
-      "cls": 0,
-      "shifts": [],
-      "lcp": 144,
-      "api": [
-        {
-          "url": "/api/auth/state",
+          "url": "/api/projects/b21f20e4-fe48-49db-8f03-ff5534c1e208",
           "status": 200,
           "ms": 25
         },
         {
-          "url": "/api/projects/429a5972-e139-414b-a61f-7ef50814c6ce",
+          "url": "/api/projects/b21f20e4-fe48-49db-8f03-ff5534c1e208/tags",
           "status": 200,
-          "ms": 38
+          "ms": 76
         },
         {
-          "url": "/api/projects/429a5972-e139-414b-a61f-7ef50814c6ce/phases",
+          "url": "/api/projects/b21f20e4-fe48-49db-8f03-ff5534c1e208/proposals",
           "status": 200,
-          "ms": 42
+          "ms": 79
         },
         {
-          "url": "/api/projects/429a5972-e139-414b-a61f-7ef50814c6ce/tags",
+          "url": "/api/projects/b21f20e4-fe48-49db-8f03-ff5534c1e208/phases",
           "status": 200,
-          "ms": 88
-        },
-        {
-          "url": "/api/projects/429a5972-e139-414b-a61f-7ef50814c6ce/proposals",
-          "status": 200,
-          "ms": 86
+          "ms": 81
         },
         {
           "url": "/api/users",
           "status": 200,
-          "ms": 77
+          "ms": 60
         },
         {
-          "url": "/api/projects/429a5972-e139-414b-a61f-7ef50814c6ce/proposals?status=pending",
+          "url": "/api/projects/b21f20e4-fe48-49db-8f03-ff5534c1e208/proposals?status=pending",
           "status": 200,
-          "ms": 103
+          "ms": 66
         },
         {
-          "url": "/api/projects/429a5972-e139-414b-a61f-7ef50814c6ce/messages",
+          "url": "/api/projects/b21f20e4-fe48-49db-8f03-ff5534c1e208/messages",
           "status": 200,
-          "ms": 98
+          "ms": 63
         },
         {
-          "url": "/api/projects/429a5972-e139-414b-a61f-7ef50814c6ce/messages",
+          "url": "/api/projects/b21f20e4-fe48-49db-8f03-ff5534c1e208/messages",
           "status": 200,
-          "ms": 27
+          "ms": 21
         }
       ]
     }
@@ -302,7 +303,7 @@
   },
   "ux": {
     "dashboard-has-projects": true,
-    "project-id": "429a5972-e139-414b-a61f-7ef50814c6ce",
+    "project-id": "b21f20e4-fe48-49db-8f03-ff5534c1e208",
     "project-countdown-fa": true,
     "project-empty-chat-hint": true,
     "canvas-hint-visible": true,
@@ -319,7 +320,7 @@
     ]
   },
   "timings": {
-    "login-to-dashboard-ms": 2449
+    "login-to-dashboard-ms": 2392
   },
   "notes": []
 }

@@ -1,0 +1,48 @@
+{
+  "m1-tag-filter": {
+    "status": "PASS",
+    "details": {
+      "tag": "برچسب 30729",
+      "cards_total": 2,
+      "chip_on_card": true,
+      "visible_with_filter": 1,
+      "visible_after_all": 2
+    }
+  },
+  "m2-unread-badge": {
+    "status": "PASS",
+    "details": {
+      "chat_out_of_view_initially": true,
+      "badge_appeared": true,
+      "badge_cleared_on_view": true
+    }
+  },
+  "m3-prev-scroll": {
+    "status": "PASS",
+    "details": {
+      "older_loaded": true,
+      "offset_before": 65.59375,
+      "offset_after": 65.5625,
+      "drift_px": 0.03125,
+      "scrollTop_before": 0,
+      "scrollTop_after": 524
+    }
+  },
+  "m4-saver-name": {
+    "status": "PASS",
+    "details": {
+      "saved_chip_with_name": true,
+      "idle_chip_with_name": true
+    }
+  },
+  "m5-png-multi": {
+    "status": "PASS",
+    "details": {
+      "file": "docs/audit/export-test-multi.png",
+      "cards": 5,
+      "bytes": 378476,
+      "width": 2360,
+      "height": 1120
+    }
+  }
+}
