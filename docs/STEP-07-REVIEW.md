@@ -177,3 +177,78 @@
 قرارداد موجود و بدون دست‌زدن به WS/presence/تگ‌های فاز** قابل اجراست؛ تگ‌ها
 و رنگ‌ها از گام ۴ وارث می‌شوند و P2 هم‌زمان بسته می‌شود. اجرای آن پس از تأیید
 شما آغاز می‌شود.
+
+---
+
+## پیوست ممیزی اجرای گام ۷ (2026-12-07)
+
+**آنچه اجرا شد (کامیت `73b8a25`، ۱۶ فایل):**
+
+- **مهاجرت 005** (`project_last_read`، ستون `last_read_at`) + `ensureMigrations`
+  روی همهٔ مسیرهای API؛ `countUnreadProjectMessages` با
+  `COALESCE(last_read_at, joined_at)`، خارج‌کردن حذف‌شده‌ها و پیام‌های فازدار،
+  و `markProjectMessagesRead`.
+- **تاریخچهٔ چت:** `listMessages` با `after`/`before`/`limit` — پیش‌فرض
+  `after ? 200 : 50`؛ بدون پارامتر = جدیدترین ۵۰ (مرتب‌شده قدیمی→جدید)؛
+  `before` = صفحهٔ قدیمی‌تر با `DESC+LIMIT` سپس `reverse`. ChatPanel: بارگذاری
+  اولیه ۵۰تایی، پولینگ `after` **افزودنی با dedup** (دیگر replace نیست —
+  صفحه‌های تاریخچه حفظ می‌شوند)، دکمهٔ «قبلی‌تر» با حفظ اسکرول
+  (`prevHeight` + `rAF`)، `hasOlder=false` وقتی `<50` برگرد.
+- **نشان خوانده‌نشده:** فقط چت پروژه؛ `IntersectionObserver` (threshold 0.4)
+  روی لیست + `visibilitychange` → `viewingRef` → mark-read با debounce یک
+  ثانیه (`POST /:id/messages/read` → `{ok, lastReadAt}`)؛ WS `message_created`
+  تازه: دیده‌شده؟ زمان‌بندی مطالعه، وگرنه `unread+1`؛ بعد از ارسال موفق،
+  صفرکردن فوری. badge در هدر پنل با accent-3.
+- **تگ‌های رنگی (P1):** `node.data.tags` با سقف ۵ (Zod `.optional().default([])`
+  — سند قدیمی ← `tags:[]` و roundtrip تگ‌ها)؛ `api.listTags` + ردیف تگ در پنل
+  ویرایش قبل از دکمهٔ حذف؛ چیپ‌های فیلتر **OR view-only** بین نوار و راهنما؛
+  `rfNodes` با پراپ `hidden` (بدون فیلتر = identity، بدون هزینه).
+- **P2های بازبینی:** rate-limit در DO (`canvasRate`، پنجرهٔ
+  `floor(now/60000)`، سقف ۱۲۰ PUT/دقیقه/کاربر/اتاق، بعد از size-check و قبل از
+  `canvasWriteChain` → 429 `rate_limited`)؛ تست واحد `shouldApplyRemote`
+  (`.test-step7-unit.mjs`، transpile داخل پروسه)؛ retry خروجی با
+  `pixelRatio=1` در صورت شکست تطبیقی؛ نام آخرین ذخیره‌کننده (`lastSavedBy` از
+  members + flush موفق).
+- **i18n fa/en:** `apiErrors.rate_limited`، `canvas.tags/noTags/filter/filterAll`،
+  `chat.unread/loadOlder` — هر چهار فایل ثبت شد.
+
+**نتایج تست لوکال (۱۵۹ بررسی، ۰ خطا، دیتابیس تازه با `rm -rf .wrangler/state`):**
+
+- `.test-step7-unit.mjs` (جدید): **۵/۵** — جدول حقیقت `shouldApplyRemote`
+  (اعمال/کهنه/کثیف/در حال ذخیره/مساوی).
+- `.test-step4.sh`: **۴۱/۴۱** — صیانت گام ۴.
+- `.test-step6-ws.mjs`: **۲۳/۲۳** — صیانت همگام‌سازی گام ۶.
+- `.test-step5-canvas.mjs`: **۲۶/۲۶** — قرارداد GET/PUT بوم (assert مهاجرت‌ها
+  از ۴ به ۵ به‌روز شد).
+- `.test-step41-ws.mjs`: **۲۸/۲۸** — صیانت WS چت.
+- `.test-step7.mjs` (جدید): **۳۶/۳۶** — `migrationsApplied: 5`؛ roundtrip تگ +
+  سند قدیمی ← `tags:[]`؛ ۱۲۰ پیام ← پیش‌فرض ۵۰ (سر = «پیام 71») ← `before`
+  («پیام 21»…«پیام 70») ← unread عضو 120 → read → 0 → پیام تازه → 1؛
+  `after` فقط «پیام 121»؛ 401 بدون نشست / 404 غیرعضو (خواندن و mark-read)؛
+  ۱۲۰ PUT مجاز سپس ۱۲۱‌ام ← 429 `rate_limited` و GET بعد از سقف 200.
+- typecheck و build سبز (`index-DIue7nAA.js`).
+
+**اصلاحات حین اجرا:** امضای `listMessages` در `files.ts` (خروجی MD فاز) با
+پارامتر جدید `before` هماهنگ شد؛ بدنهٔ PUT در تست با قرارداد واقعی
+`{doc:{nodes,edges}}` و محل تگ‌ها `node.data.tags` تطبیق داده شد؛ خطاى 429
+با شکل `{ok:false, error:"rate_limited"}` (رشته، نه شیء) assert شد.
+
+**چک زنده پس از استقرار (`73b8a25`، Version `94dcd720`):** باندل
+`index-DIue7nAA.js` (خواندن دو نوبت پشت سر هم + پایداری — نوبت‌های اول
+بدون `Cache-Control: no-cache` ارجاع قدیمی می‌دادند که همان تأخیر
+propagation شناخته‌شده است؛ `index.html` در `_headers` no-cache و `/assets/*`
+immutable است)؛ نشانه‌های محتوایی «قبلی‌تر»، «خوانده‌نشده» و `rate_limited`
+در باندل؛ `/api/health` بدون تغییر (`step: 4`، `realtime: "ws"`)؛
+`migrationsApplied: 5` (دو نوبت)؛ `GET canvas` و `GET messages` بدون نشست 401؛
+`POST messages/read` بدون نشست با Origin ← 401 و بدون Origin ← 403 (CSRF).
+
+**نکته بهره‌برداری:** سقف نوشتن بوم per-room است (هر اتاق پروژه سقف خودش را
+دارد)؛ کاربر عادی با debounce ۱ ثانیه‌ای ذخیره به سقف نمی‌رسد. نشان خوانده‌نشده
+فقط چت پروژه است؛ فاز همچنان فقط تاریخچه دارد. پولینگ after افزودنی است و
+حذف نرم پیام هنگام قطع WS تا بارگذاری بعدی دیده نمی‌شود (نادر — حذف فقط توسط
+مالک/مدیر).
+
+**دستی در مرورگر:** انتخاب/حذف تگ روی کارت + فیلتر بدون تغییر سند؛ badge
+خوانده‌نشده در دو تب (پیام تازه در تب بی‌تمرکز ← badge؛ نگاه کردن ← صفر)؛
+صفحه‌بندی «قبلی‌تر» با حفظ اسکرول و رفتن به آخر بعد از بازدید؛ نام ذخیره‌کننده
+بعد از flush؛ خروجی PNG پس از چند کارت.
