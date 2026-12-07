@@ -23,6 +23,7 @@ export const fa = {
     back: 'بازگشت',
     networkError: 'خطا در ارتباط با سرور. دوباره تلاش کنید.',
     retry: 'تلاش مجدد',
+    connecting: 'در حال اتصال…',
   },
   hero: {
     badge: 'گام ۱ — اسکلت پروژه',

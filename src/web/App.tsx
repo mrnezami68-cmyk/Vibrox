@@ -113,6 +113,14 @@ function UserMenuItems({
 
 function UserMenu({ user, onLogout }: { user: PublicUser; onLogout: () => void }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
   return (
     <div className="relative hidden lg:block">
       <button
@@ -152,6 +160,14 @@ function Header({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
   const themeBtnCls = 'glass-pill rounded-full px-4 py-2 text-sm font-bold transition hover:opacity-80';
   return (
     <header className="sticky top-4 z-50 mx-auto w-[min(1180px,calc(100%-2rem))]">

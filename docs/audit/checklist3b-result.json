@@ -1,0 +1,102 @@
+{
+  "1-speed": {
+    "status": "PASS",
+    "details": {
+      "cold_login_ms": 680,
+      "login_to_dashboard_ms": 77,
+      "dashboard_to_project_ms": 1112,
+      "project_to_canvas_ms": 934,
+      "back_ms": 336,
+      "note": "لوکال؛ شبکهٔ واقعی کاربر جداگانه سنجیده می‌شود"
+    }
+  },
+  "2-themes": {
+    "status": "PASS",
+    "details": {
+      "checks": 12,
+      "total_violations": 0,
+      "bad": {}
+    }
+  },
+  "3-mobile-tablet": {
+    "status": "PASS",
+    "details": {
+      "viewports": {
+        "390-dashboard": 0,
+        "390-project": 0,
+        "390-canvas": 0,
+        "768-dashboard": 0,
+        "768-project": 0,
+        "768-canvas": 0
+      },
+      "menu": {
+        "opens": true,
+        "escape_closes": true
+      },
+      "overflowBad": []
+    }
+  },
+  "4-offline-ws": {
+    "status": "PASS",
+    "details": {
+      "offline_status_text": "در حال اتصال…",
+      "polling_attempts_during_offline": 3,
+      "reconnect_ms": 9040,
+      "message_before_kept": true,
+      "message_after_sent": true
+    }
+  },
+  "5-keyboard-focus": {
+    "status": "PASS",
+    "details": {
+      "tab_first_focus": {
+        "tag": "A",
+        "outline": "solid 2px",
+        "visible": true
+      },
+      "tab_focus_visible": true,
+      "enter_submits": true,
+      "user_menu": {
+        "opened": true,
+        "escape_closes": true
+      },
+      "mobile_menu": {
+        "opened": true,
+        "escape_closes": true
+      }
+    }
+  },
+  "6-rate-429": {
+    "status": "PASS",
+    "details": {
+      "api_429_count": 6,
+      "server_retry_after": "13",
+      "sample_status": 429,
+      "ui_put_attempts": 1,
+      "ui_change_made": true,
+      "ui_chip_text": "تعداد درخواست‌های ذخیره زیاد است؛ چند لحظه دیگر دوباره تلاش کنید.تلاش دوباره",
+      "retry_button": true,
+      "retry_recovers": true,
+      "specific_rate_message": true
+    }
+  },
+  "7-png-export": {
+    "status": "PASS",
+    "details": {
+      "file": "docs/audit/export-test.png",
+      "bytes": 176594,
+      "width": 2360,
+      "height": 1120,
+      "png_signature": true
+    }
+  },
+  "8-not-found": {
+    "status": "PASS",
+    "details": {
+      "h1": "404",
+      "back_link": true,
+      "header_footer": true,
+      "browser_back": true
+    }
+  }
+}

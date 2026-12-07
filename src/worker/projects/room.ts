@@ -165,7 +165,11 @@ export class ProjectRoom extends DurableObject<Env> {
       const rateKey = body.userId as string;
       const rateRec = this.canvasRate.get(rateKey);
       if (rateRec && rateRec.window === rateWindow && rateRec.count >= 120) {
-        return Response.json({ ok: false, error: 'rate_limited' }, { status: 429 });
+        const retryAfter = String(Math.max(1, Math.ceil((60000 - (Date.now() % 60000)) / 1000)));
+        return Response.json(
+          { ok: false, error: 'rate_limited' },
+          { status: 429, headers: { 'Retry-After': retryAfter } },
+        );
       }
       if (!rateRec || rateRec.window !== rateWindow) this.canvasRate.set(rateKey, { window: rateWindow, count: 1 });
       else rateRec.count += 1;

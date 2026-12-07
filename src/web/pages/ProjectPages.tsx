@@ -429,7 +429,7 @@ function ChatPanel({
           aria-hidden="true"
         />
         <span className="text-[11px]" style={{ color: 'var(--muted)' }}>
-          {live ? t.chat.onlineNow : ''}
+          {live ? t.chat.onlineNow : t.common.connecting}
         </span>
         {phaseId === null && unread > 0 ? (
           <span

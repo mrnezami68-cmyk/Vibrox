@@ -23,6 +23,7 @@ export const en = {
     back: 'Back',
     networkError: 'Could not reach the server. Please try again.',
     retry: 'Retry',
+    connecting: 'connecting…',
   },
   hero: {
     badge: 'Step 1 — Project skeleton',

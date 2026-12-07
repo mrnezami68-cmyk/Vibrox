@@ -118,6 +118,7 @@ export default function CanvasPage({
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [saveErrorCode, setSaveErrorCode] = useState<string | null>(null);
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const [projectName, setProjectName] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -135,6 +136,7 @@ export default function CanvasPage({
   edgesRef.current = edges;
 
   const dirtyRef = useRef(false);
+  const errorRef = useRef(false);
   const savingRef = useRef(false);
   const timerRef = useRef<number | undefined>(undefined);
   const instanceRef = useRef<ReactFlowInstance<IdeaNode, Edge> | null>(null);
@@ -149,6 +151,7 @@ export default function CanvasPage({
     if (savingRef.current || !dirtyRef.current) return;
     dirtyRef.current = false;
     savingRef.current = true;
+    errorRef.current = false;
     setSaveState('saving');
     try {
       const res = await api.putCanvas(id, toDoc(nodesRef.current, edgesRef.current));
@@ -156,15 +159,16 @@ export default function CanvasPage({
       setUpdatedAt(res.canvas.updatedAt);
       setLastSavedBy(me.name);
       setSaveState(dirtyRef.current ? 'saving' : 'saved');
-    } catch {
+    } catch (err) {
       dirtyRef.current = true;
+      errorRef.current = true;
+      setSaveErrorCode(err instanceof ApiError ? err.code : 'internal');
       setSaveState('error');
     } finally {
       savingRef.current = false;
-      if (dirtyRef.current && saveState !== 'error') void flush();
-      else if (dirtyRef.current && !savingRef.current) {
-        /* در حالت خطا، تلاش دستی یا تغییر بعدی دوباره‌امتحان می‌کند */
-      }
+      // در حالت خطا خودکار تکرار نکن (حلقهٔ بی‌نهایت در برابر 429)؛
+      // تلاش دستی با دکمهٔ retry یا تغییر بعدی کاربر دوباره امتحان می‌کند.
+      if (dirtyRef.current && !errorRef.current) void flush();
     }
   }, [id, saveState, me.name]);
 
@@ -558,7 +562,7 @@ export default function CanvasPage({
   const saveChip =
     saveState === 'error' ? (
       <span className="flex items-center gap-2 text-xs font-bold" style={{ color: 'var(--accent-3-ink)' }}>
-        {t.canvas.saveError}
+        {saveErrorCode === 'rate_limited' ? t.apiErrors.rate_limited : t.canvas.saveError}
         <button
           type="button"
           onClick={() => void flush()}
@@ -603,6 +607,15 @@ export default function CanvasPage({
             ⇄ {t.canvas.remoteUpdated}
           </span>
         ) : null}
+        {/* وضعیت اتصال زنده — چت و بوم هر دو از همان RoomSocket */}
+        <span className="flex items-center gap-1.5 text-[11px]" style={{ color: 'var(--muted)' }}>
+          <span
+            aria-hidden="true"
+            className="h-2 w-2 rounded-full"
+            style={{ background: live ? 'var(--accent-2)' : 'var(--muted)', boxShadow: live ? '0 0 8px var(--accent-2)' : undefined }}
+          />
+          {live ? t.chat.onlineNow : t.common.connecting}
+        </span>
         {/* presence — از hello/presence همان اتصال WS بوم (گام ۶) */}
         {online.map((u) => (
           <span key={u.userId} className="relative inline-block" title={u.name}>

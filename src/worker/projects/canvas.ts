@@ -102,7 +102,13 @@ canvasRoutes.put('/:id/canvas', async (c) => {
     return apiError(c, 500, 'internal');
   }
   if (doRes.status === 413) return apiError(c, 413, 'canvas_too_large');
-  if (doRes.status === 429) return apiError(c, 429, 'rate_limited');
+  if (doRes.status === 429) {
+    const retryAfter = String(Math.max(1, Math.ceil((60000 - (Date.now() % 60000)) / 1000)));
+    return Response.json(
+      { ok: false, error: 'rate_limited' },
+      { status: 429, headers: { 'Retry-After': retryAfter } },
+    );
+  }
   if (!doRes.ok) return apiError(c, 500, 'internal');
   const data = (await doRes.json()) as { ok: true; canvas: { doc: unknown; updatedAt: string; updatedBy: string } };
   return c.json(data);
