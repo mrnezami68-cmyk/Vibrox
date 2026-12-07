@@ -5,7 +5,15 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { AppEnv } from '../types';
-import { createMessageRow, getMessageRow, getPhaseRow, listMessages, softDeleteMessage } from '../db/access';
+import {
+  countUnreadProjectMessages,
+  createMessageRow,
+  getMessageRow,
+  getPhaseRow,
+  listMessages,
+  markProjectMessagesRead,
+  softDeleteMessage,
+} from '../db/access';
 import { apiError, requireAuth } from '../auth/middleware';
 import { messageDto, projectContext } from './guard';
 import { encodeMeta, type RoomEvent, type RoomUser } from './room';
@@ -48,10 +56,26 @@ messagesRoutes.get('/:id/messages', async (c) => {
     phaseId = phase.id;
   }
   const after = c.req.query('after') || null;
-  const limitRaw = Number.parseInt(c.req.query('limit') ?? '200', 10);
-  const limit = Number.isFinite(limitRaw) ? Math.min(500, Math.max(1, limitRaw)) : 200;
-  const rows = await listMessages(c.env.DB, ctx.project.id, phaseId, after, limit);
-  return c.json({ ok: true, messages: rows.map(messageDto) });
+  const before = c.req.query('before') || null;
+  // گام ۷: پیش‌فرض جدیدترین ۵۰ صفحه (پولینگ after همان ۲۰۰ قبلی).
+  const defaultLimit = after ? 200 : 50;
+  const limitRaw = Number.parseInt(c.req.query('limit') ?? String(defaultLimit), 10);
+  const limit = Number.isFinite(limitRaw) ? Math.min(500, Math.max(1, limitRaw)) : defaultLimit;
+  const rows = await listMessages(c.env.DB, ctx.project.id, phaseId, after, before, limit);
+  const user = c.get('user');
+  const unread =
+    phaseId === null ? await countUnreadProjectMessages(c.env.DB, ctx.project.id, user.id) : undefined;
+  return c.json({ ok: true, messages: rows.map(messageDto), ...(unread !== undefined ? { unread } : {}) });
+});
+
+/** گام ۷ — ثبت مطالعهٔ چت پروژه (نشان خوانده‌نشده). */
+messagesRoutes.post('/:id/messages/read', async (c) => {
+  const ctx = await projectContext(c, c.req.param('id') ?? '');
+  if (!ctx) return apiError(c, 404, 'not_found');
+  const user = c.get('user');
+  const now = new Date().toISOString();
+  await markProjectMessagesRead(c.env.DB, ctx.project.id, user.id, now);
+  return c.json({ ok: true, lastReadAt: now });
 });
 
 /** زیرگام ۴.۱ — ارتقای WebSocket چت پروژه (دریافت‌محور؛ نوشتن از REST). */

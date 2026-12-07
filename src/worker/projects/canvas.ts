@@ -28,6 +28,8 @@ const nodeSchema = z.object({
     title: z.string().max(200),
     body: z.string().max(5000),
     color: z.string().max(20),
+    // گام ۷ — تگ‌های پروژه روی کارت؛ سند قدیمی بدون فیلد ← [] (سازگاری عقب‌رو).
+    tags: z.array(z.string().min(1).max(100)).max(5).optional().default([]),
   }),
 });
 
@@ -100,6 +102,7 @@ canvasRoutes.put('/:id/canvas', async (c) => {
     return apiError(c, 500, 'internal');
   }
   if (doRes.status === 413) return apiError(c, 413, 'canvas_too_large');
+  if (doRes.status === 429) return apiError(c, 429, 'rate_limited');
   if (!doRes.ok) return apiError(c, 500, 'internal');
   const data = (await doRes.json()) as { ok: true; canvas: { doc: unknown; updatedAt: string; updatedBy: string } };
   return c.json(data);

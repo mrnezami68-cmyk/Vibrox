@@ -40,7 +40,7 @@ async function main() {
   check('health step', '4', health.data?.step);
 
   const db = await api('/api/health/db');
-  check('migrationsApplied 4', '4', db.data?.migrationsApplied);
+  check('migrationsApplied 5', '5', db.data?.migrationsApplied);
 
   console.log('=== راه‌اندازی (idempotent) ===');
   let owner = await api('/api/auth/setup', {

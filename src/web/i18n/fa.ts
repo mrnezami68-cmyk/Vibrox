@@ -172,6 +172,7 @@ export const fa = {
     invalid_file: 'فایل باید MD باشد.',
     file_too_large: 'حجم فایل بیش از ۱ مگابایت است.',
     canvas_too_large: 'سند بوم بزرگ‌تر از حد مجاز (۵۱۲ کیلوبایت) است.',
+    rate_limited: 'تعداد درخواست‌های ذخیره زیاد است؛ چند لحظه دیگر دوباره تلاش کنید.',
     internal: 'خطای داخلی رخ داد. دوباره تلاش کنید.',
   },
   menu: {
@@ -372,6 +373,8 @@ export const fa = {
     deletedMessage: 'این پیام حذف شده است.',
     deleteMessage: 'حذف پیام',
     onlineNow: 'آنلاین',
+    unread: 'خوانده‌نشده',
+    loadOlder: 'پیام‌های قبلی‌تر',
   },
   canvas: {
     title: 'بوم ایده‌ها',
@@ -398,6 +401,10 @@ export const fa = {
     exportError: 'خطا در تهیه خروجی',
     exportEmpty: 'ابتدا کارتی بسازید',
     remoteUpdated: 'سند از طرف کاربر دیگر به‌روز شد',
+    tags: 'تگ‌ها',
+    noTags: 'تگی نیست — از صفحهٔ پروژه بسازید.',
+    filter: 'فیلتر',
+    filterAll: 'همه',
   },
 } as const;
 

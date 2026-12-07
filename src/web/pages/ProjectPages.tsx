@@ -172,23 +172,96 @@ function ChatPanel({
   const [online, setOnline] = useState<RoomUser[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const firstLoad = useRef(true);
+  const messagesRef = useRef<ChatMessage[]>([]);
+  messagesRef.current = messages;
+  const viewingRef = useRef(false);
+  const markReadTimerRef = useRef<number | undefined>(undefined);
+  const [unread, setUnread] = useState(0);
+  const [hasOlder, setHasOlder] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
 
+  // گام ۷ — بارگذاری اولیه: جدیدترین ۵۰ پیام + شمار خوانده‌نشده (چت پروژه).
   const load = useCallback(async () => {
     try {
       const res = await api.listMessages(projectId, phaseId);
       setMessages(res.messages);
+      setUnread(res.unread ?? 0);
+      setHasOlder(res.messages.length >= 50);
     } catch {
       /* خطای موقت پولینگ نادیده گرفته می‌شود */
     }
   }, [projectId, phaseId]);
 
-  // پولینگ: با WS باز به ۳۰ ثانیه (کشف رویداد ازدست‌رفته) و بدون WS همان ۴
-  // ثانیه قبل — چت هیچ‌وقت بدون fallback باقی نمی‌ماند.
+  const markReadNow = useCallback(async () => {
+    if (phaseId !== null) return;
+    try {
+      await api.markMessagesRead(projectId);
+      setUnread(0);
+    } catch {
+      /* پولینگ بعدی جبران می‌کند */
+    }
+  }, [projectId, phaseId]);
+
+  const scheduleMarkRead = useCallback(() => {
+    if (phaseId !== null) return;
+    if (markReadTimerRef.current !== undefined) window.clearTimeout(markReadTimerRef.current);
+    markReadTimerRef.current = window.setTimeout(() => {
+      markReadTimerRef.current = undefined;
+      if (viewingRef.current) void markReadNow();
+    }, 1000);
+  }, [phaseId, markReadNow]);
+
+  // پولینگ: اول بارگذاری؛ بعد فقط «جدیدتر از دم لیست» با افزودن (نه جایگزینی)
+  // تا صفحه‌های تاریخچه از بین نروند — با WS باز ۳۰ ثانیه، بدون WS ۴ ثانیه.
   useEffect(() => {
     void load();
-    const timer = setInterval(() => void load(), live ? 30000 : 4000);
+    const tick = async () => {
+      try {
+        const list = messagesRef.current;
+        const after = list.length ? list[list.length - 1].createdAt : null;
+        const res = await api.listMessages(projectId, phaseId, after ? { after } : undefined);
+        if (res.messages.length) {
+          setMessages((prev) => {
+            const ids = new Set(prev.map((m) => m.id));
+            const added = res.messages.filter((m) => !ids.has(m.id));
+            return added.length ? [...prev, ...added] : prev;
+          });
+        }
+        if (res.unread !== undefined && !viewingRef.current) setUnread(res.unread);
+      } catch {
+        /* تلاش بعدی */
+      }
+    };
+    const timer = setInterval(tick, live ? 30000 : 4000);
     return () => clearInterval(timer);
-  }, [load, live]);
+  }, [load, live, projectId, phaseId]);
+
+  // گام ۷ — مطالعهٔ خودکار وقتی لیست چت پروژه در viewport تب باشد.
+  useEffect(() => {
+    if (phaseId !== null) return;
+    const el = scrollRef.current;
+    if (!el) return;
+    let inView = false;
+    const recompute = () => {
+      viewingRef.current = inView && document.visibilityState === 'visible';
+      if (viewingRef.current) scheduleMarkRead();
+    };
+    const io = new IntersectionObserver(
+      (entries) => {
+        inView = entries[0]?.isIntersecting ?? false;
+        recompute();
+      },
+      { threshold: 0.4 },
+    );
+    io.observe(el);
+    const onVis = () => recompute();
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      io.disconnect();
+      document.removeEventListener('visibilitychange', onVis);
+      if (markReadTimerRef.current !== undefined) window.clearTimeout(markReadTimerRef.current);
+    };
+  }, [phaseId, scheduleMarkRead]);
 
   // زیرگام ۴.۱ — اتصال زنده با بازاتصال پله‌ای؛ رویدادها فقط در همین پنل
   // (همان phaseId) اعمال و با dedup بر اساس id درج می‌شوند.
@@ -241,6 +314,10 @@ function ChatPanel({
           const msg = event.message;
           if ((msg.phaseId ?? null) !== myPhase) return;
           setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+          if (myPhase === null) {
+            if (viewingRef.current) scheduleMarkRead();
+            else setUnread((u) => u + 1);
+          }
           return;
         }
         if (event.type === 'message_deleted' && event.messageId) {
@@ -300,6 +377,7 @@ function ChatPanel({
       setInput('');
       if (res.message) setMessages((prev) => (prev.some((m) => m.id === res.message!.id) ? prev : [...prev, res.message!]));
       else void load();
+      if (phaseId === null) void markReadNow();
     } catch (err) {
       setError(toMessage(err));
     } finally {
@@ -316,6 +394,31 @@ function ChatPanel({
     }
   };
 
+  // گام ۷ — صفحهٔ قدیمی‌تر تاریخچه؛ موقعیت اسکرول با جبران اندازه حفظ می‌شود.
+  const loadOlder = async () => {
+    const list = messagesRef.current;
+    if (!list.length || loadingOlder) return;
+    setLoadingOlder(true);
+    try {
+      const res = await api.listMessages(projectId, phaseId, { before: list[0].createdAt });
+      const ids = new Set(list.map((m) => m.id));
+      const older = res.messages.filter((m) => !ids.has(m.id));
+      if (res.messages.length < 50) setHasOlder(false);
+      const el = scrollRef.current;
+      if (older.length && el) {
+        const prevHeight = el.scrollHeight;
+        setMessages((prev) => [...older, ...prev]);
+        requestAnimationFrame(() => {
+          el.scrollTop += el.scrollHeight - prevHeight;
+        });
+      }
+    } catch {
+      /* تلاش بعدی */
+    } finally {
+      setLoadingOlder(false);
+    }
+  };
+
   return (
     <div className="glass-pill rounded-3xl p-4">
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -328,6 +431,18 @@ function ChatPanel({
         <span className="text-[11px]" style={{ color: 'var(--muted)' }}>
           {live ? t.chat.onlineNow : ''}
         </span>
+        {phaseId === null && unread > 0 ? (
+          <span
+            className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+            style={{
+              background: 'color-mix(in srgb, var(--accent-3) 18%, transparent)',
+              color: 'var(--accent-3)',
+              border: '1px solid color-mix(in srgb, var(--accent-3) 45%, transparent)',
+            }}
+          >
+            {unread} {t.chat.unread}
+          </span>
+        ) : null}
         <span className="flex-1" />
         {online.map((u) => (
           <span key={u.userId} className="relative inline-block" title={u.name}>
@@ -341,6 +456,16 @@ function ChatPanel({
       </div>
       {/* فضای خوانش باز: حداقل ~۲۰ خط پیام همیشه دیده می‌شود؛ سقف 70vh تا صفحه را نبلعد */}
       <div ref={scrollRef} className="silk-scroll min-h-[34rem] max-h-[70vh] space-y-3 pe-1">
+        {hasOlder ? (
+          <button
+            type="button"
+            onClick={() => void loadOlder()}
+            disabled={loadingOlder}
+            className="glass-pill mx-auto block rounded-full px-4 py-1.5 text-[11px] font-bold transition hover:opacity-80 disabled:opacity-50"
+          >
+            ↑ {loadingOlder ? t.common.loading : t.chat.loadOlder}
+          </button>
+        ) : null}
         {messages.map((m) => (
           <div key={m.id} className="flex items-start gap-2.5">
             <Avatar userId={m.userId} name={m.userName} hasAvatar={m.hasAvatar} avatarUpdatedAt={m.avatarUpdatedAt} className="h-8 w-8 text-[10px]" />

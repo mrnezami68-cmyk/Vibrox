@@ -241,6 +241,13 @@ export const MIGRATIONS: Migration[] = [
       )`,
     ],
   },
+  {
+    version: '005',
+    name: 'project_last_read',
+    statements: [
+      `ALTER TABLE project_members ADD COLUMN last_read_at TEXT`,
+    ],
+  },
 ];
 
 async function appliedVersions(db: D1Database): Promise<Set<string>> {

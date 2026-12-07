@@ -148,7 +148,7 @@ filesRoutes.get('/:id/phases/:phaseId/export.md', async (c) => {
     links = [];
   }
   const files = await listPhaseFiles(c.env.DB, phase.id);
-  const messages = await listMessages(c.env.DB, ctx.project.id, phase.id, null, 500);
+  const messages = await listMessages(c.env.DB, ctx.project.id, phase.id, null, null, 500);
   const decoder = new TextDecoder('utf-8');
 
   const lines: string[] = [

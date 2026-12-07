@@ -158,6 +158,7 @@ export const en = {
     invalid_file: 'The file must be Markdown (.md).',
     file_too_large: 'The file exceeds the 1 MB limit.',
     canvas_too_large: 'Canvas document is too large (512KB limit).',
+    rate_limited: 'Too many save requests; wait a moment and try again.',
     internal: 'An internal error occurred. Please try again.',
   },
   menu: {
@@ -358,6 +359,8 @@ export const en = {
     deletedMessage: 'This message was deleted.',
     deleteMessage: 'Delete message',
     onlineNow: 'online',
+    unread: 'unread',
+    loadOlder: 'Older messages',
   },
   canvas: {
     title: 'Idea canvas',
@@ -384,5 +387,9 @@ export const en = {
     exportError: 'Export failed',
     exportEmpty: 'Create a card first',
     remoteUpdated: 'Canvas updated by another user',
+    tags: 'Tags',
+    noTags: 'No tags yet — create them on the project page.',
+    filter: 'Filter',
+    filterAll: 'All',
   },
 } as const;

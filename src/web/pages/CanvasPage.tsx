@@ -3,7 +3,7 @@
  * بارگذاری تنبل از App.tsx؛ استایل شیشه‌ای هم‌سبک با بقیه سایت و چیدمان
  * مینیمال با فضای باز: نوار بالای باریک، پنل ویرایش فقط هنگام انتخاب کارت.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import {
   ReactFlow,
@@ -28,13 +28,14 @@ import type {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { api, ApiError } from '../api';
-import type { CanvasDoc, PublicUser } from '../api';
+import type { CanvasDoc, ProjectTag, PublicUser } from '../api';
 import { t, toFaDate } from '../i18n';
 import { Avatar, inputCls, inputStyle } from '../ui';
+import { shouldApplyRemote } from '../canvasSync';
 import { useRoomSocket } from '../useRoomSocket';
 import type { RoomSocketEvent } from '../useRoomSocket';
 
-type CardData = { title: string; body: string; color: string };
+type CardData = { title: string; body: string; color: string; tags?: string[] };
 type IdeaNode = Node<CardData>;
 
 const COLORS = ['', '#8B2CFF', '#00D9FF', '#F000D8', '#315BFF'];
@@ -90,6 +91,7 @@ function toDoc(nodes: IdeaNode[], edges: Edge[]): CanvasDoc {
         title: n.data?.title ?? '',
         body: n.data?.body ?? '',
         color: n.data?.color ?? '',
+        ...(n.data?.tags && n.data.tags.length ? { tags: [...n.data.tags] } : {}),
       },
     })),
     edges: edges.map((e) => ({
@@ -104,6 +106,7 @@ function toDoc(nodes: IdeaNode[], edges: Edge[]): CanvasDoc {
 
 export default function CanvasPage({
   id,
+  me,
   theme,
 }: {
   id: string;
@@ -122,6 +125,9 @@ export default function CanvasPage({
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const [remoteNotice, setRemoteNotice] = useState(false);
+  const [projectTags, setProjectTags] = useState<ProjectTag[]>([]);
+  const [filterTags, setFilterTags] = useState<string[]>([]);
+  const [lastSavedBy, setLastSavedBy] = useState<string | null>(null);
 
   const nodesRef = useRef<IdeaNode[]>([]);
   const edgesRef = useRef<Edge[]>([]);
@@ -148,6 +154,7 @@ export default function CanvasPage({
       const res = await api.putCanvas(id, toDoc(nodesRef.current, edgesRef.current));
       if (res.canvas.updatedAt) lastAppliedRef.current = res.canvas.updatedAt;
       setUpdatedAt(res.canvas.updatedAt);
+      setLastSavedBy(me.name);
       setSaveState(dirtyRef.current ? 'saving' : 'saved');
     } catch {
       dirtyRef.current = true;
@@ -159,7 +166,7 @@ export default function CanvasPage({
         /* در حالت خطا، تلاش دستی یا تغییر بعدی دوباره‌امتحان می‌کند */
       }
     }
-  }, [id, saveState]);
+  }, [id, saveState, me.name]);
 
   const schedule = useCallback(() => {
     dirtyRef.current = true;
@@ -176,7 +183,11 @@ export default function CanvasPage({
     let cancelled = false;
     (async () => {
       try {
-        const [canvasRes, projRes] = await Promise.all([api.getCanvas(id), api.getProject(id)]);
+        const [canvasRes, projRes, tagsRes] = await Promise.all([
+          api.getCanvas(id),
+          api.getProject(id),
+          api.listTags(id),
+        ]);
         if (cancelled) return;
         const ts = canvasRes.canvas.updatedAt ?? '';
         if (ts >= lastAppliedRef.current) {
@@ -185,8 +196,15 @@ export default function CanvasPage({
           setEdges(doc.edges.map((e) => ({ ...e, selected: false })));
           setUpdatedAt(canvasRes.canvas.updatedAt);
           lastAppliedRef.current = ts;
+          const members = projRes.project.members ?? [];
+          setLastSavedBy(
+            canvasRes.canvas.updatedBy
+              ? members.find((m) => m.userId === canvasRes.canvas.updatedBy)?.name ?? null
+              : null,
+          );
         }
         setProjectName(projRes.project.name);
+        setProjectTags(tagsRes.tags);
         setLoading(false);
       } catch (err) {
         if (cancelled) return;
@@ -226,11 +244,11 @@ export default function CanvasPage({
    * updatedAt جدیدتر است؛ echo خودِ ما و رویدادهای کهنه هرگز revert نمی‌کنند.
    */
   const applyRemote = useCallback(
-    (doc: CanvasDoc, remoteUpdatedAt: string | null) => {
+    (doc: CanvasDoc, remoteUpdatedAt: string | null, actorName?: string | null) => {
       if (!remoteUpdatedAt) return;
-      if (dirtyRef.current || savingRef.current) return;
-      if (remoteUpdatedAt <= lastAppliedRef.current) return;
+      if (!shouldApplyRemote(remoteUpdatedAt, lastAppliedRef.current, dirtyRef.current, savingRef.current)) return;
       lastAppliedRef.current = remoteUpdatedAt;
+      if (actorName) setLastSavedBy(actorName);
       setNodes(doc.nodes.map((n) => ({ ...n, selected: n.id === selectedIdRef.current })) as IdeaNode[]);
       setEdges(doc.edges.map((e) => ({ ...e, selected: false })));
       setSelectedId((prev) => (prev && doc.nodes.some((n) => n.id === prev) ? prev : null));
@@ -247,7 +265,7 @@ export default function CanvasPage({
   const handleRoomEvent = useCallback(
     (event: RoomSocketEvent) => {
       if (event.type === 'canvas_updated') {
-        applyRemote(event.canvas.doc as CanvasDoc, event.canvas.updatedAt);
+        applyRemote(event.canvas.doc as CanvasDoc, event.canvas.updatedAt, event.actor?.name ?? null);
         return;
       }
       // پینگ سند بزرگ — اگر جدیدتر است و تمیزیم، GET می‌کنیم.
@@ -389,6 +407,16 @@ export default function CanvasPage({
     [addCardAt],
   );
 
+  // فیلتر تگ — فقط نما (hidden)؛ در سند ذخیره نمی‌شود و PUT نمی‌دهد.
+  const rfNodes = useMemo(() => {
+    if (filterTags.length === 0) return nodes;
+    return nodes.map((n) => ({
+      ...n,
+      data: { ...n.data },
+      hidden: !(n.data?.tags ?? []).some((tg) => filterTags.includes(tg)),
+    }));
+  }, [nodes, filterTags]);
+
   const selectedNode = selectedId ? nodes.find((n) => n.id === selectedId) ?? null : null;
 
   const patchData = useCallback(
@@ -398,6 +426,22 @@ export default function CanvasPage({
       schedule();
     },
     [selectedId, schedule],
+  );
+
+  const toggleTag = useCallback(
+    (tagId: string) => {
+      if (!selectedId) return;
+      setNodes((nds) =>
+        nds.map((n) => {
+          if (n.id !== selectedId) return n;
+          const cur = n.data?.tags ?? [];
+          const next = cur.includes(tagId) ? cur.filter((t) => t !== tagId) : [...cur, tagId].slice(0, 5);
+          return { ...n, data: { ...n.data, tags: next } };
+        }),
+      );
+      schedule();
+    },
+    [selectedId, schedule, setNodes],
   );
 
   const removeSelectedCard = useCallback(() => {
@@ -456,7 +500,13 @@ export default function CanvasPage({
           const rect = target.getBoundingClientRect();
           const pixelRatio = Math.max(1, Math.min(2, 8192 / Math.max(rect.width, rect.height)));
           const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#ffffff';
-          const dataUrl = await toPng(target, { pixelRatio, backgroundColor: bg });
+          let dataUrl: string;
+          try {
+            dataUrl = await toPng(target, { pixelRatio, backgroundColor: bg });
+          } catch {
+            // P2-3: یک بار با کیفیت پایین‌تر قبل از تسلیم
+            dataUrl = await toPng(target, { pixelRatio: 1, backgroundColor: bg });
+          }
           const base =
             (projectName || t.canvas.title).replace(/[\\/:*?"<>|]+/g, '').trim() || 'canvas';
           if (format === 'png') {
@@ -528,6 +578,7 @@ export default function CanvasPage({
     ) : updatedAt ? (
       <span className="hidden text-[11px] sm:inline" style={{ color: 'var(--muted)' }}>
         {t.canvas.updatedAt}: {toFaDate(new Date(updatedAt))}
+        {lastSavedBy ? ` — ${lastSavedBy}` : ''}
       </span>
     ) : null;
 
@@ -627,6 +678,46 @@ export default function CanvasPage({
           {t.canvas.addCard}
         </button>
       </div>
+      {projectTags.length > 0 ? (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-bold" style={{ color: 'var(--muted)' }}>
+            {t.canvas.filter}:
+          </span>
+          <button
+            type="button"
+            onClick={() => setFilterTags([])}
+            className="rounded-full px-3 py-1 text-[11px] font-bold transition hover:opacity-80"
+            style={
+              filterTags.length === 0
+                ? { background: 'linear-gradient(135deg, var(--accent), var(--accent-2))', color: '#fff' }
+                : { ...inputStyle, color: 'var(--muted)' }
+            }
+          >
+            {t.canvas.filterAll}
+          </button>
+          {projectTags.map((tg) => {
+            const active = filterTags.includes(tg.id);
+            return (
+              <button
+                key={tg.id}
+                type="button"
+                onClick={() =>
+                  setFilterTags((prev) => (prev.includes(tg.id) ? prev.filter((x) => x !== tg.id) : [...prev, tg.id]))
+                }
+                className="flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold transition hover:opacity-80"
+                style={
+                  active
+                    ? { background: tg.color || 'var(--accent)', color: '#fff' }
+                    : { ...inputStyle, color: 'var(--muted)' }
+                }
+              >
+                <span className="h-2 w-2 rounded-full" style={{ background: tg.color || 'var(--accent)' }} />
+                {tg.name}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
       <p className="mb-3 text-xs" style={{ color: 'var(--muted)' }}>
         {t.canvas.hint}
       </p>
@@ -638,7 +729,7 @@ export default function CanvasPage({
         onDoubleClick={onDoubleClick}
       >
         <ReactFlow
-          nodes={nodes}
+          nodes={rfNodes}
           edges={edges}
           nodeTypes={nodeTypes}
           onNodesChange={onNodesChange}
@@ -739,6 +830,39 @@ export default function CanvasPage({
                   />
                 ))}
               </div>
+            </div>
+            <div className="mb-4">
+              <span className="mb-1.5 block text-xs font-bold" style={{ color: 'var(--muted)' }}>
+                {t.canvas.tags}
+              </span>
+              {projectTags.length === 0 ? (
+                <p className="text-[11px]" style={{ color: 'var(--muted)' }}>
+                  {t.canvas.noTags}
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {projectTags.map((tg) => {
+                    const active = (selectedNode.data?.tags ?? []).includes(tg.id);
+                    return (
+                      <button
+                        key={tg.id}
+                        type="button"
+                        onClick={() => toggleTag(tg.id)}
+                        className="rounded-full px-2.5 py-1 text-[11px] font-bold transition hover:opacity-80"
+                        style={{
+                          background: active
+                            ? tg.color || 'var(--accent)'
+                            : 'color-mix(in srgb, var(--glass-bg) 80%, transparent)',
+                          color: active ? '#fff' : 'var(--muted)',
+                          border: `1px solid ${active ? 'transparent' : 'var(--glass-border)'}`,
+                        }}
+                      >
+                        {tg.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
             <button
               type="button"

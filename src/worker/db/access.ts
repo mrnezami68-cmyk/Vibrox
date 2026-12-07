@@ -1097,6 +1097,7 @@ export async function listMessages(
   projectId: string,
   phaseId: string | null,
   after: string | null,
+  before: string | null,
   limit: number,
 ): Promise<MessageExtRow[]> {
   const conditions = ['m.project_id = ?'];
@@ -1111,6 +1112,13 @@ export async function listMessages(
     conditions.push('m.created_at > ?');
     binds.push(after);
   }
+  if (before) {
+    conditions.push('m.created_at < ?');
+    binds.push(before);
+  }
+  // گام ۷: بدون after ← جدیدترین‌ها اول (DESC) و برعکس‌چینی برای نمایش؛
+  // with after ← همان رفتار قدیمی ASC (پولینگ).
+  const order = after ? 'm.created_at ASC, m.id ASC' : 'm.created_at DESC, m.id DESC';
   const result = await db
     .prepare(
       `SELECT m.id, m.project_id, m.phase_id, m.user_id, u.name AS user_name,
@@ -1118,12 +1126,44 @@ export async function listMessages(
               m.body, m.created_at, m.deleted_at
        FROM messages m INNER JOIN users u ON u.id = m.user_id
        WHERE ${conditions.join(' AND ')}
-       ORDER BY m.created_at ASC
+       ORDER BY ${order}
        LIMIT ?`,
     )
     .bind(...binds, limit)
     .all<MessageExtRow>();
-  return result.results;
+  const rows = result.results;
+  return after ? rows : rows.reverse();
+}
+
+/** گام ۷ — نشان خوانده‌نشدهٔ چت پروژه: پیام‌های بعد از آخرین مطالعه (یا عضویت). */
+export async function countUnreadProjectMessages(
+  db: Db,
+  projectId: string,
+  userId: string,
+): Promise<number> {
+  const row = await db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM messages m
+       INNER JOIN project_members pm ON pm.project_id = m.project_id AND pm.user_id = ?
+       WHERE m.project_id = ? AND m.phase_id IS NULL AND m.deleted_at IS NULL
+         AND m.created_at > COALESCE(pm.last_read_at, pm.joined_at)`,
+    )
+    .bind(userId, projectId)
+    .first<{ n: number }>();
+  return row?.n ?? 0;
+}
+
+/** گام ۷ — ثبت مطالعهٔ کاربر روی چت پروژه. */
+export async function markProjectMessagesRead(
+  db: Db,
+  projectId: string,
+  userId: string,
+  now: string,
+): Promise<void> {
+  await db
+    .prepare(`UPDATE project_members SET last_read_at = ? WHERE project_id = ? AND user_id = ?`)
+    .bind(now, projectId, userId)
+    .run();
 }
 
 export async function createMessageRow(

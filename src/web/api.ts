@@ -186,7 +186,7 @@ export interface CanvasDoc {
     id: string;
     type: string;
     position: { x: number; y: number };
-    data: { title: string; body: string; color: string };
+    data: { title: string; body: string; color: string; tags?: string[] };
   }[];
   edges: {
     id: string;
@@ -380,10 +380,25 @@ export const api = {
   },
   deletePhaseFile: (projectId: string, phaseId: string, fileId: string) =>
     apiJson<{ ok: true }>(`/api/projects/${projectId}/phases/${phaseId}/files/${fileId}`, { method: 'DELETE' }),
-  listMessages: (projectId: string, phaseId: string | null) =>
-    apiJson<{ ok: true; messages: ChatMessage[] }>(
-      `/api/projects/${projectId}/messages?limit=300${phaseId ? `&phaseId=${phaseId}` : ''}`,
-    ),
+  listMessages: (
+    projectId: string,
+    phaseId: string | null,
+    opts?: { after?: string; before?: string; limit?: number },
+  ) => {
+    const params = new URLSearchParams();
+    if (phaseId) params.set('phaseId', phaseId);
+    if (opts?.after) params.set('after', opts.after);
+    if (opts?.before) params.set('before', opts.before);
+    if (opts?.limit) params.set('limit', String(opts.limit));
+    const qs = params.toString();
+    return apiJson<{ ok: true; messages: ChatMessage[]; unread?: number }>(
+      `/api/projects/${projectId}/messages${qs ? `?${qs}` : ''}`,
+    );
+  },
+  markMessagesRead: (projectId: string) =>
+    apiJson<{ ok: true; lastReadAt: string }>(`/api/projects/${projectId}/messages/read`, {
+      method: 'POST',
+    }),
   postMessage: (projectId: string, body: { body: string; phaseId?: string | null }) =>
     postJson<{ ok: true; message: ChatMessage | null }>(`/api/projects/${projectId}/messages`, body),
   deleteMessage: (projectId: string, messageId: string) =>

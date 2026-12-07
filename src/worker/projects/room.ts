@@ -85,6 +85,8 @@ export class ProjectRoom extends DurableObject<Env> {
   private canvasWriteChain: Promise<unknown> = Promise.resolve();
   /** آخرین updatedAt صادرشده برای بوم — افزایش تک‌میلی‌ثانیه‌ای حتی در یک میلی‌ثانیه. */
   private canvasLastTs = '';
+  /** گام ۷ (P2) — سقف نوشتن بوم: ۱۲۰ PUT در دقیقه به‌ازای هر کاربر در همین اتاق. */
+  private canvasRate = new Map<string, { window: number; count: number }>();
 
   /** فهرست یکتای کاربران متصل (حضور) از روی سوکت‌های زنده. */
   private presenceUsers(exclude?: WebSocket): RoomUser[] {
@@ -157,6 +159,16 @@ export class ProjectRoom extends DurableObject<Env> {
       if (docStr.length > MAX_CANVAS_BYTES) {
         return Response.json({ ok: false, error: 'canvas_too_large' }, { status: 413 });
       }
+      // P2-1: نرخ نوشتن — پنجرهٔ ثابت ۶۰ ثانیه؛ ۱۲۰ = دو برابر بدترین حالت
+      // مشروع (debounce یک‌ثانیه‌ای ≈ ۶۰/دقیقه).
+      const rateWindow = Math.floor(Date.now() / 60000);
+      const rateKey = body.userId as string;
+      const rateRec = this.canvasRate.get(rateKey);
+      if (rateRec && rateRec.window === rateWindow && rateRec.count >= 120) {
+        return Response.json({ ok: false, error: 'rate_limited' }, { status: 429 });
+      }
+      if (!rateRec || rateRec.window !== rateWindow) this.canvasRate.set(rateKey, { window: rateWindow, count: 1 });
+      else rateRec.count += 1;
       const run = this.canvasWriteChain.then(async (): Promise<Response> => {
         const updatedAt = this.nextCanvasTs();
         await upsertCanvas(this.env.DB, {
