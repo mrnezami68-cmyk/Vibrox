@@ -4,6 +4,7 @@
  */
 import { Hono } from 'hono';
 import type { AppEnv } from '../types';
+import type { Db, PhaseRow } from '../db/access';
 import {
   createPhaseFileRow,
   deletePhaseFileRow,
@@ -131,15 +132,16 @@ const STATUS_LABELS: Record<string, string> = {
   done: 'انجام شده',
 };
 
-/** خروجی یک‌جای MD هر فاز برای انتقال کامل زمینه فاز به یک هوش مصنوعی. */
-filesRoutes.get('/:id/phases/:phaseId/export.md', async (c) => {
-  const ctx = await projectContext(c, c.req.param('id') ?? '');
-  if (!ctx) return apiError(c, 404, 'not_found');
-  const phaseId = c.req.param('phaseId') ?? '';
-  const phase = await getPhaseRow(c.env.DB, phaseId);
-  if (!phase || phase.project_id !== ctx.project.id) return apiError(c, 404, 'not_found');
-  const project = ctx.project;
-  const tagRows = await listPhaseTags(c.env.DB, ctx.project.id);
+/**
+ * متن کامل خروجی MD یک فاز — هم برای دانلود تک‌فاز و هم برای خروجی کل پروژه.
+ * ممیزی PERF-UX (P-7): محتوای همهٔ فایل‌ها در یک کوئری به‌جای N+1.
+ */
+export async function buildPhaseMarkdown(
+  db: Db,
+  project: { id: string; name: string },
+  phase: PhaseRow,
+): Promise<string> {
+  const tagRows = await listPhaseTags(db, project.id);
   const tags = tagRows.filter((t) => t.phase_id === phase.id).map((t) => t.name);
   let links: { title: string; url: string }[] = [];
   try {
@@ -148,8 +150,8 @@ filesRoutes.get('/:id/phases/:phaseId/export.md', async (c) => {
   } catch {
     links = [];
   }
-  const fileRows = await listPhaseFilesWithContent(c.env.DB, phase.id);
-  const messages = await listMessages(c.env.DB, ctx.project.id, phase.id, null, null, 500);
+  const fileRows = await listPhaseFilesWithContent(db, phase.id);
+  const messages = await listMessages(db, project.id, phase.id, null, null, 500);
   const decoder = new TextDecoder('utf-8');
 
   const lines: string[] = [
@@ -170,7 +172,6 @@ filesRoutes.get('/:id/phases/:phaseId/export.md', async (c) => {
     '',
     '## فایل‌های پیوست (MD)',
   ];
-  // ممیزی PERF-UX (P-7): محتوای همهٔ فایل‌ها در یک کوئری به‌جای N+1.
   for (const full of fileRows) {
     lines.push('', `### ${full.name}`, '');
     const bytes = full.content instanceof Uint8Array ? full.content : new Uint8Array(full.content as ArrayBuffer);
@@ -182,5 +183,15 @@ filesRoutes.get('/:id/phases/:phaseId/export.md', async (c) => {
     lines.push(m.deleted_at ? `- ${m.created_at} ${m.user_name}: (پیام حذف شده است)` : `- ${m.created_at} ${m.user_name}: ${m.body}`);
   }
   lines.push('');
-  return attachmentResponse(lines.join('\n'), `phase-${phase.title}`, 'text/markdown; charset=utf-8');
+  return lines.join('\n');
+}
+
+filesRoutes.get('/:id/phases/:phaseId/export.md', async (c) => {
+  const ctx = await projectContext(c, c.req.param('id') ?? '');
+  if (!ctx) return apiError(c, 404, 'not_found');
+  const phaseId = c.req.param('phaseId') ?? '';
+  const phase = await getPhaseRow(c.env.DB, phaseId);
+  if (!phase || phase.project_id !== ctx.project.id) return apiError(c, 404, 'not_found');
+  const md = await buildPhaseMarkdown(c.env.DB, ctx.project, phase);
+  return attachmentResponse(md, `phase-${phase.title}`, 'text/markdown; charset=utf-8');
 });

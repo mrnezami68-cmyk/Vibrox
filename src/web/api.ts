@@ -440,6 +440,7 @@ export const api = {
   deleteMessage: (projectId: string, messageId: string) =>
     apiJson<{ ok: true }>(`/api/projects/${projectId}/messages/${messageId}`, { method: 'DELETE' }),
   passportUrl: (projectId: string) => `/api/projects/${projectId}/passport.md`,
+  projectExportUrl: (projectId: string) => `/api/projects/${projectId}/export.md`,
   phaseExportUrl: (projectId: string, phaseId: string) =>
     `/api/projects/${projectId}/phases/${phaseId}/export.md`,
   phaseFileDownloadUrl: (projectId: string, phaseId: string, fileId: string) =>

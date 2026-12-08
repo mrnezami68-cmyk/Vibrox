@@ -273,6 +273,7 @@ export const en = {
     name: 'Project name',
     description: 'Short description',
     createSubmit: 'Create project',
+    exportAll: 'Full project export (MD)',
     empty: 'No projects yet. Create your first one.',
     searchPlaceholder: 'Search projects…',
     filterAll: 'All',

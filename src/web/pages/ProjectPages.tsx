@@ -1422,6 +1422,9 @@ export function ProjectPage({ id, me }: { id: string; me: PublicUser }) {
             <a href={api.passportUrl(project.id)} className="glass-pill rounded-full px-4 py-2 text-xs font-bold transition hover:opacity-80" style={{ color: 'var(--accent-3-ink)' }}>
               ⭳ {t.passport.downloadMd}
             </a>
+            <a href={api.projectExportUrl(project.id)} className="glass-pill rounded-full px-4 py-2 text-xs font-bold transition hover:opacity-80" data-export-all>
+              ⭳ {t.projects.exportAll}
+            </a>
             {canManage ? (
               project.archivedAt ? (
                 <button type="button" className="glass-pill rounded-full px-4 py-2 text-xs font-bold transition hover:opacity-80" onClick={() => void api.unarchiveProject(project.id).then(() => loadProject()).catch((e) => setError(toMessage(e)))}>

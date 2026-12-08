@@ -24,6 +24,7 @@ import {
 } from '../db/access';
 import { apiError, requireAuth } from '../auth/middleware';
 import { dashboardDto, memberDto, projectContext, projectDto } from './guard';
+import { buildPhaseMarkdown } from './files';
 
 export const projectsRoutes = new Hono<AppEnv>();
 projectsRoutes.use('*', requireAuth);
@@ -300,13 +301,12 @@ function downloadResponse(markdown: string, filenameBase: string): Response {
   });
 }
 
-projectsRoutes.get('/:id/passport.md', async (c) => {
-  const ctx = await projectContext(c, c.req.param('id') ?? '');
-  if (!ctx) return apiError(c, 404, 'not_found');
-  const p = ctx.project;
-  const members = await listMembers(c.env.DB, p.id);
-  const phases = await listPhases(c.env.DB, p.id);
-  const lines: string[] = [
+function buildPassportLines(
+  p: ProjectRow,
+  members: Awaited<ReturnType<typeof listMembers>>,
+  phases: Awaited<ReturnType<typeof listPhases>>,
+): string[] {
+  return [
     `# شناسنامه طرح: ${escapeMd(p.name)}`,
     '',
     p.description ? `${escapeMd(p.description)}` : '',
@@ -348,5 +348,27 @@ projectsRoutes.get('/:id/passport.md', async (c) => {
     ...(phases.length ? phases.map((ph) => `- ${ph.title} — ${ph.status}`) : ['- (فازی تعریف نشده است)']),
     '',
   ];
-  return downloadResponse(lines.join('\n'), `passport-${p.name}`);
+}
+
+projectsRoutes.get('/:id/passport.md', async (c) => {
+  const ctx = await projectContext(c, c.req.param('id') ?? '');
+  if (!ctx) return apiError(c, 404, 'not_found');
+  const p = ctx.project;
+  const members = await listMembers(c.env.DB, p.id);
+  const phases = await listPhases(c.env.DB, p.id);
+  return downloadResponse(buildPassportLines(p, members, phases).join('\n'), `passport-${p.name}`);
+});
+
+/** خروجی یکجای کل پروژه: شناسنامه + همهٔ فازها با جزئیات کامل (شامل فایل‌ها و گفتگو). */
+projectsRoutes.get('/:id/export.md', async (c) => {
+  const ctx = await projectContext(c, c.req.param('id') ?? '');
+  if (!ctx) return apiError(c, 404, 'not_found');
+  const p = ctx.project;
+  const members = await listMembers(c.env.DB, p.id);
+  const phases = await listPhases(c.env.DB, p.id);
+  const parts = [buildPassportLines(p, members, phases).join('\n')];
+  for (const phase of phases) {
+    parts.push(await buildPhaseMarkdown(c.env.DB, p, phase));
+  }
+  return downloadResponse(parts.join('\n\n---\n\n'), p.name);
 });

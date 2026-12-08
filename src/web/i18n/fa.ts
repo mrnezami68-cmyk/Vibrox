@@ -287,6 +287,7 @@ export const fa = {
     name: 'نام طرح',
     description: 'توضیح کوتاه',
     createSubmit: 'ساخت پروژه',
+    exportAll: 'خروجی کل پروژه (MD)',
     empty: 'هنوز پروژه‌ای ندارید. اولین طرح را بسازید.',
     searchPlaceholder: 'جستجو در نام طرح…',
     filterAll: 'همه',

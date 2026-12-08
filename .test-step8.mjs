@@ -166,6 +166,22 @@ check('proposal pending', 'true', Boolean(propRes.data?.proposalId));
   check('file uploaded', '201', fileRes.status);
 }
 
+// خروجی کل پروژه (شناسنامه + همهٔ فازها با جزئیات کامل)
+const projExport = await api(`/api/projects/${projectId}/export.md`, { cookie: ownerCookie, raw: true });
+check('project export 200', '200', projExport.status);
+check(
+  'project export has passport + phase + file content',
+  'true',
+  projExport.text.includes('# شناسنامه طرح') &&
+    projExport.text.includes(`${TOK} فاز`) &&
+    projExport.text.includes(`محتوای ${TOK}`),
+);
+check(
+  'project export disposition attachment',
+  'true',
+  (projExport.headers.get('content-disposition') ?? '').includes('filename*=UTF-8'),
+);
+
 // پیام «xyzonly» برای تست escape درصد
 await api(`/api/projects/${projectId}/messages`, {
   method: 'POST',
@@ -322,6 +338,7 @@ try {
   // جستجو در UI → کلیک روی نتیجهٔ کارت → بوم با focus
   const input = page.getByPlaceholder('جستجو در پروژه…');
   check('search input visible', 'true', (await input.count()) > 0);
+  check('project export-all button', 'true', (await page.locator('[data-export-all]').count()) > 0);
   await input.fill(TOK);
   await page.waitForTimeout(700); // debounce + پاسخ
   const cardResult = page.locator('button', { hasText: 'کارت بوم' }).first();
@@ -384,7 +401,8 @@ try {
         'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
     });
     try {
-      const installEmail = `install${Date.now()}@example.com`;
+      // ایمیل پایدار (نه تایم‌استمپ) تا هر اجرا کاربر جدید نسازد و ظرفیت max_users=5 پر نشود
+      const installEmail = 'install-test@example.com';
       await session(installEmail, 'Install1234!', 'نصب ۸', installEmail);
       const ip = await ipadCtx.newPage();
       await ip.goto(`${BASE}/login`, { waitUntil: 'networkidle' });
@@ -434,6 +452,11 @@ try {
       await ip.goto(`${BASE}/`, { waitUntil: 'networkidle' });
       const footerBtn = await ip.locator('footer [data-install-button]').count();
       check('footer install button', 'true', footerBtn > 0);
+
+      // پاک‌سازی کاربر تست نصب — ظرفیت کاربر را برای اجرای بعدی آزاد می‌کند
+      const usersNow = await api('/api/users', { cookie: ownerCookie });
+      const installUser = (usersNow.data?.users ?? []).find((u) => u.name === 'نصب ۸');
+      if (installUser) await api(`/api/admin/users/${installUser.id}`, { method: 'DELETE', cookie: ownerCookie });
     } catch (err) {
       bad('install block', String(err).slice(0, 160));
     } finally {
