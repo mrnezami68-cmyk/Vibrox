@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react
 import type { ReactNode } from 'react';
 import { api } from './api';
 import type { PublicUser } from './api';
-import { t, toFaDate, toFaNumber, faYear } from './i18n';
+import { t, toFaNumber, faYear } from './i18n';
 import type { ErrorCode } from './i18n/fa';
 import { Avatar } from './ui';
 import { InvitePage, LoginPage, ResetPage, SetupPage } from './pages/AuthPages';
@@ -420,6 +420,21 @@ function Header({
 }
 
 function Footer({ user }: { user: PublicUser | null }) {
+  const [status, setStatus] = useState<{ version: string; live: boolean } | 'error' | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .health()
+      .then((r) => {
+        if (!cancelled) setStatus({ version: r.version, live: r.realtime === 'ws' });
+      })
+      .catch(() => {
+        if (!cancelled) setStatus('error');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   return (
     <footer className="mx-auto mt-20 w-[min(1180px,calc(100%-2rem))] pb-10">
       <div className="glass px-8 py-10">
@@ -447,13 +462,27 @@ function Footer({ user }: { user: PublicUser | null }) {
           </nav>
 
           <div>
-            <h2 className="font-bold">{t.footer.stepTitle}</h2>
+            <h2 className="font-bold">{t.footer.statusTitle}</h2>
             <p className="mt-4 text-sm" style={{ color: 'var(--muted)' }}>
-              {t.footer.stepLine}
+              {t.footer.versionLabel}{' '}
+              <span dir="ltr" style={{ fontFamily: 'Inter, sans-serif' }}>
+                {status && status !== 'error' ? status.version : '—'}
+              </span>
             </p>
-            <p className="mt-2 text-sm" style={{ color: 'var(--muted)' }}>
-              {toFaDate()}
-            </p>
+            {status === null ? null : (
+              <p className="mt-2 flex items-center gap-2 text-sm" style={{ color: 'var(--muted)' }}>
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-2 w-2 rounded-full"
+                  style={
+                    status !== 'error' && status.live
+                      ? { background: 'var(--accent-2)', boxShadow: '0 0 8px var(--accent-2)' }
+                      : { background: 'var(--muted)' }
+                  }
+                />
+                {status !== 'error' && status.live ? t.footer.live : t.footer.offline}
+              </p>
+            )}
           </div>
         </div>
 

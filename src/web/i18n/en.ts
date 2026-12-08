@@ -93,8 +93,10 @@ export const en = {
     aboutTitle: 'About',
     about: 'A two-person shared workspace for building ideas together.',
     linksTitle: 'Quick links',
-    stepTitle: 'Project status',
-    stepLine: 'Step 4 of 9 — Projects & passport',
+    statusTitle: 'Version & status',
+    versionLabel: 'Version',
+    live: 'Service live',
+    offline: 'Service unavailable',
     rights: 'All rights reserved.',
   },
   install: {
