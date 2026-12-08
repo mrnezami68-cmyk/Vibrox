@@ -26,7 +26,7 @@
 
 | مورد | وضعیت واقعی |
 |---|---|
-| **Playwright «رسمی»** | هنوز `devDependency` نیست و `npm test` هم نداریم؛ سوئیت‌ها با `node .test-*.mjs` اجرا می‌شوند — روی کلون تازهٔ مخزن، تست‌ها اجرا نمی‌شوند |
+| ~~**Playwright «رسمی»**~~ | ✅ **انجام شد (۲۰۲۶-۱۲-۰۸):** `playwright@1.65.2` و `axe-core` به‌عنوان devDependency ثبت شدند؛ فرمان **`npm test`** (`scripts/test-all.sh`) زنجیرهٔ ۹ مجموعهای روی state تمیز را با validator axe/CLS/overflow اجرا و در صورت شکست کد خروج غیرصفر می‌دهد |
 | تاریخچهٔ نسخه‌ها (Version history) | انجام‌نشده |
 
 ### ۱.۴ موارد پراکنده
@@ -108,8 +108,8 @@
 - **کش:** HTTP استاتیک با `_headers` (assets immutable، صفحات no-cache).
 - **سلامت:** `/api/health` (نسخه/realtime)، `/api/health/db` (مهاجرت‌ها)، `/api/health/bindings`.
 - **کیفیت:** باندل ~۱۰۵KB gz؛ چانک‌های تنبل (Canvas، jsPDF، html-to-image)؛ CLS ≤۰.۰۷۵؛ axe صفر نقض؛ بدون overflow موبایل.
-- **تست:** حدود **۲۴۹ چک** خودکار (unit + ۶ سوئیت API/WS/بوم + گام ۸ شامل بخش مرورگر/نصب) + سوئیت سناریو (axe/CLS/overflow/دسترسی‌پذیری) — **بدون اسکریپت رسمی `npm test`**.
-- **استقرار:** `wrangler deploy` + مخزن GitHub `mrnezami68-cmyk/Vibrox`؛ سایت زنده روی `shared-canvas.mrn135110.workers.dev`.
+- **تست:** **۲۵۳ چک** خودکار (unit + ۶ سوئیت API/WS/بوم + گام ۸ شامل بخش مرورگر/نصب) + سوئیت سناریو (axe/CLS/overflow/دسترسی‌پذیری) — همه با **`npm test`** (زنجیرهٔ رسمی ۹ مجموعهای روی state تمیز).
+- **استقرار:** `wrangler deploy` + مخزن GitHub `mrnezami68-cmyk/Vibrox`؛ **استقرار خودکار**: هر push به `main` از طریق اتصال Git سمت کلادفلر (~۱ دقیقه بعد، `source: wrangler`)؛ سایت زنده روی `shared-canvas.mrn135110.workers.dev`.
 
 ### آمار سطح API (مرور کلی)
 
