@@ -2,219 +2,40 @@
   "cls": {
     "login-desktop": {
       "cls": 0,
-      "shifts": [
-        {
-          "value": 0,
-          "t": 286,
-          "nodes": [
-            "#text"
-          ]
-        }
-      ],
-      "lcp": 344,
+      "shifts": [],
+      "lcp": 180,
       "api": [
         {
           "url": "/api/health",
           "status": 200,
-          "ms": 19
-        },
-        {
-          "url": "/api/auth/state",
-          "status": 200,
-          "ms": 20
-        }
-      ]
-    },
-    "dashboard-desktop": {
-      "cls": 0.0309,
-      "shifts": [
-        {
-          "value": 0.0309,
-          "t": 387,
-          "nodes": [
-            "FOOTER.mx-auto"
-          ]
-        }
-      ],
-      "lcp": 408,
-      "api": [
-        {
-          "url": "/api/health",
-          "status": 200,
-          "ms": 21
-        },
-        {
-          "url": "/api/auth/state",
-          "status": 200,
-          "ms": 33
-        },
-        {
-          "url": "/api/projects?status=active",
-          "status": 200,
-          "ms": 19
-        }
-      ]
-    },
-    "project-desktop": {
-      "cls": 0.0561,
-      "shifts": [
-        {
-          "value": 0.055,
-          "t": 261,
-          "nodes": [
-            "FOOTER.mx-auto"
-          ]
-        },
-        {
-          "value": 0.0011,
-          "t": 132,
-          "nodes": [
-            "BUTTON.glass-pill"
-          ]
-        }
-      ],
-      "lcp": 316,
-      "api": [
-        {
-          "url": "/api/health",
-          "status": 200,
-          "ms": 21
+          "ms": 10
         },
         {
           "url": "/api/auth/state",
           "status": 200,
           "ms": 29
-        },
-        {
-          "url": "/api/projects/8b72f63b-3d76-4d94-91bf-e9d920cb1c0f",
-          "status": 200,
-          "ms": 43
-        },
-        {
-          "url": "/api/projects/8b72f63b-3d76-4d94-91bf-e9d920cb1c0f/phases",
-          "status": 200,
-          "ms": 122
-        },
-        {
-          "url": "/api/projects/8b72f63b-3d76-4d94-91bf-e9d920cb1c0f/tags",
-          "status": 200,
-          "ms": 128
-        },
-        {
-          "url": "/api/projects/8b72f63b-3d76-4d94-91bf-e9d920cb1c0f/proposals",
-          "status": 200,
-          "ms": 128
-        },
-        {
-          "url": "/api/users",
-          "status": 200,
-          "ms": 134
-        },
-        {
-          "url": "/api/projects/8b72f63b-3d76-4d94-91bf-e9d920cb1c0f/proposals?status=pending",
-          "status": 200,
-          "ms": 134
-        },
-        {
-          "url": "/api/projects/8b72f63b-3d76-4d94-91bf-e9d920cb1c0f/messages",
-          "status": 200,
-          "ms": 54
-        },
-        {
-          "url": "/api/projects/8b72f63b-3d76-4d94-91bf-e9d920cb1c0f/messages",
-          "status": 200,
-          "ms": 26
         }
       ]
     },
-    "canvas-desktop": {
-      "cls": 0.075,
+    "dashboard-desktop": {
+      "cls": 0.0321,
       "shifts": [
         {
-          "value": 0.0631,
-          "t": 511,
+          "value": 0.0309,
+          "t": 393,
           "nodes": [
-            "DIV.glass",
-            "#text"
-          ]
-        },
-        {
-          "value": 0.0108,
-          "t": 400,
-          "nodes": [
-            "MAIN#top.mx-auto"
+            "FOOTER.mx-auto"
           ]
         },
         {
           "value": 0.0011,
-          "t": 130,
+          "t": 123,
           "nodes": [
             "BUTTON.glass-pill"
           ]
-        },
-        {
-          "value": 0,
-          "t": 477,
-          "nodes": [
-            "SPAN.flex"
-          ]
         }
       ],
-      "lcp": 548,
-      "api": [
-        {
-          "url": "/api/health",
-          "status": 200,
-          "ms": 15
-        },
-        {
-          "url": "/api/auth/state",
-          "status": 200,
-          "ms": 36
-        },
-        {
-          "url": "/api/projects/8b72f63b-3d76-4d94-91bf-e9d920cb1c0f/canvas",
-          "status": 200,
-          "ms": 30
-        },
-        {
-          "url": "/api/projects/8b72f63b-3d76-4d94-91bf-e9d920cb1c0f/tags",
-          "status": 200,
-          "ms": 61
-        },
-        {
-          "url": "/api/projects/8b72f63b-3d76-4d94-91bf-e9d920cb1c0f",
-          "status": 200,
-          "ms": 66
-        },
-        {
-          "url": "/api/projects/8b72f63b-3d76-4d94-91bf-e9d920cb1c0f/canvas",
-          "status": 200,
-          "ms": 33
-        }
-      ]
-    },
-    "login-mobile": {
-      "cls": 0,
-      "shifts": [],
-      "lcp": 112,
-      "api": [
-        {
-          "url": "/api/health",
-          "status": 200,
-          "ms": 11
-        },
-        {
-          "url": "/api/auth/state",
-          "status": 200,
-          "ms": 15
-        }
-      ]
-    },
-    "dashboard-mobile": {
-      "cls": 0,
-      "shifts": [],
-      "lcp": 380,
+      "lcp": 412,
       "api": [
         {
           "url": "/api/health",
@@ -224,7 +45,186 @@
         {
           "url": "/api/auth/state",
           "status": 200,
+          "ms": 43
+        },
+        {
+          "url": "/api/projects?status=active",
+          "status": 200,
+          "ms": 15
+        }
+      ]
+    },
+    "project-desktop": {
+      "cls": 0.0561,
+      "shifts": [
+        {
+          "value": 0.055,
+          "t": 293,
+          "nodes": [
+            "FOOTER.mx-auto"
+          ]
+        },
+        {
+          "value": 0.0011,
+          "t": 120,
+          "nodes": [
+            "BUTTON.glass-pill"
+          ]
+        }
+      ],
+      "lcp": 360,
+      "api": [
+        {
+          "url": "/api/health",
+          "status": 200,
+          "ms": 16
+        },
+        {
+          "url": "/api/auth/state",
+          "status": 200,
+          "ms": 42
+        },
+        {
+          "url": "/api/projects/c473011f-c1f3-4086-bc11-75fb076b266e",
+          "status": 200,
+          "ms": 69
+        },
+        {
+          "url": "/api/projects/c473011f-c1f3-4086-bc11-75fb076b266e/tags",
+          "status": 200,
+          "ms": 139
+        },
+        {
+          "url": "/api/projects/c473011f-c1f3-4086-bc11-75fb076b266e/proposals",
+          "status": 200,
+          "ms": 142
+        },
+        {
+          "url": "/api/projects/c473011f-c1f3-4086-bc11-75fb076b266e/phases",
+          "status": 200,
+          "ms": 144
+        },
+        {
+          "url": "/api/users",
+          "status": 200,
+          "ms": 154
+        },
+        {
+          "url": "/api/projects/c473011f-c1f3-4086-bc11-75fb076b266e/proposals?status=pending",
+          "status": 200,
+          "ms": 157
+        },
+        {
+          "url": "/api/projects/c473011f-c1f3-4086-bc11-75fb076b266e/messages",
+          "status": 200,
+          "ms": 67
+        },
+        {
+          "url": "/api/projects/c473011f-c1f3-4086-bc11-75fb076b266e/messages",
+          "status": 200,
+          "ms": 30
+        }
+      ]
+    },
+    "canvas-desktop": {
+      "cls": 0.0751,
+      "shifts": [
+        {
+          "value": 0.0631,
+          "t": 511,
+          "nodes": [
+            "DIV.glass",
+            "#text",
+            "SPAN.flex"
+          ]
+        },
+        {
+          "value": 0.0108,
+          "t": 417,
+          "nodes": [
+            "MAIN#top.mx-auto"
+          ]
+        },
+        {
+          "value": 0.0011,
+          "t": 131,
+          "nodes": [
+            "BUTTON.glass-pill"
+          ]
+        },
+        {
+          "value": 0,
+          "t": 490,
+          "nodes": [
+            "SPAN.h-2"
+          ]
+        }
+      ],
+      "lcp": 572,
+      "api": [
+        {
+          "url": "/api/health",
+          "status": 200,
           "ms": 27
+        },
+        {
+          "url": "/api/auth/state",
+          "status": 200,
+          "ms": 42
+        },
+        {
+          "url": "/api/projects/c473011f-c1f3-4086-bc11-75fb076b266e/canvas",
+          "status": 200,
+          "ms": 32
+        },
+        {
+          "url": "/api/projects/c473011f-c1f3-4086-bc11-75fb076b266e/tags",
+          "status": 200,
+          "ms": 71
+        },
+        {
+          "url": "/api/projects/c473011f-c1f3-4086-bc11-75fb076b266e",
+          "status": 200,
+          "ms": 76
+        },
+        {
+          "url": "/api/projects/c473011f-c1f3-4086-bc11-75fb076b266e/canvas",
+          "status": 200,
+          "ms": 39
+        }
+      ]
+    },
+    "login-mobile": {
+      "cls": 0,
+      "shifts": [],
+      "lcp": 168,
+      "api": [
+        {
+          "url": "/api/health",
+          "status": 200,
+          "ms": 9
+        },
+        {
+          "url": "/api/auth/state",
+          "status": 200,
+          "ms": 34
+        }
+      ]
+    },
+    "dashboard-mobile": {
+      "cls": 0,
+      "shifts": [],
+      "lcp": 400,
+      "api": [
+        {
+          "url": "/api/health",
+          "status": 200,
+          "ms": 23
+        },
+        {
+          "url": "/api/auth/state",
+          "status": 200,
+          "ms": 36
         },
         {
           "url": "/api/projects?status=active",
@@ -236,57 +236,57 @@
     "project-mobile": {
       "cls": 0,
       "shifts": [],
-      "lcp": 224,
+      "lcp": 332,
       "api": [
         {
           "url": "/api/health",
           "status": 200,
-          "ms": 12
+          "ms": 22
         },
         {
           "url": "/api/auth/state",
           "status": 200,
-          "ms": 30
+          "ms": 40
         },
         {
-          "url": "/api/projects/8b72f63b-3d76-4d94-91bf-e9d920cb1c0f",
+          "url": "/api/projects/c473011f-c1f3-4086-bc11-75fb076b266e",
           "status": 200,
-          "ms": 23
+          "ms": 63
         },
         {
-          "url": "/api/projects/8b72f63b-3d76-4d94-91bf-e9d920cb1c0f/tags",
+          "url": "/api/projects/c473011f-c1f3-4086-bc11-75fb076b266e/tags",
           "status": 200,
-          "ms": 64
+          "ms": 137
         },
         {
-          "url": "/api/projects/8b72f63b-3d76-4d94-91bf-e9d920cb1c0f/proposals",
+          "url": "/api/projects/c473011f-c1f3-4086-bc11-75fb076b266e/proposals",
           "status": 200,
-          "ms": 64
+          "ms": 141
         },
         {
-          "url": "/api/projects/8b72f63b-3d76-4d94-91bf-e9d920cb1c0f/phases",
+          "url": "/api/projects/c473011f-c1f3-4086-bc11-75fb076b266e/phases",
           "status": 200,
-          "ms": 72
+          "ms": 156
         },
         {
           "url": "/api/users",
           "status": 200,
-          "ms": 102
+          "ms": 154
         },
         {
-          "url": "/api/projects/8b72f63b-3d76-4d94-91bf-e9d920cb1c0f/proposals?status=pending",
+          "url": "/api/projects/c473011f-c1f3-4086-bc11-75fb076b266e/proposals?status=pending",
           "status": 200,
-          "ms": 107
+          "ms": 154
         },
         {
-          "url": "/api/projects/8b72f63b-3d76-4d94-91bf-e9d920cb1c0f/messages",
+          "url": "/api/projects/c473011f-c1f3-4086-bc11-75fb076b266e/messages",
           "status": 200,
-          "ms": 44
+          "ms": 59
         },
         {
-          "url": "/api/projects/8b72f63b-3d76-4d94-91bf-e9d920cb1c0f/messages",
+          "url": "/api/projects/c473011f-c1f3-4086-bc11-75fb076b266e/messages",
           "status": 200,
-          "ms": 26
+          "ms": 21
         }
       ]
     }
@@ -339,7 +339,7 @@
   },
   "ux": {
     "dashboard-has-projects": true,
-    "project-id": "8b72f63b-3d76-4d94-91bf-e9d920cb1c0f",
+    "project-id": "c473011f-c1f3-4086-bc11-75fb076b266e",
     "project-countdown-fa": true,
     "project-empty-chat-hint": true,
     "canvas-hint-visible": true,
@@ -356,7 +356,7 @@
     ]
   },
   "timings": {
-    "login-to-dashboard-ms": 2474
+    "login-to-dashboard-ms": 2493
   },
   "notes": []
 }
