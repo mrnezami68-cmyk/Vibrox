@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useId, useState } from 'react';
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import { api } from './api';
 import type { PublicUser } from './api';
@@ -30,32 +30,191 @@ function currentPath(): string {
   return window.location.pathname.replace(/\/+$/, '') || '/';
 }
 
-/** نماد برند: حرف V با مدار نورانی — امضای بصری VIBE Coding */
+/** نماد برند: V نواری سه‌بعدی — همان آیکون رسمی نصبِ برنامه (تغییر گام نصب PWA) */
 function LogoMark({ className = 'h-11 w-11' }: { className?: string }) {
-  const rawId = useId().replace(/[^a-zA-Z0-9]/g, '');
-  const gradId = `brand-${rawId}`;
   return (
-    <svg viewBox="0 0 48 48" className={`${className} flex-none`} aria-hidden="true">
-      <defs>
-        <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="var(--accent-2)" />
-          <stop offset="55%" stopColor="var(--accent)" />
-          <stop offset="100%" stopColor="var(--accent-3)" />
-        </linearGradient>
-      </defs>
-      <ellipse
-        cx="24"
-        cy="24"
-        rx="20"
-        ry="7.5"
-        fill="none"
-        stroke={`url(#${gradId})`}
-        strokeWidth="2"
-        opacity="0.65"
-        transform="rotate(-18 24 24)"
+    <img
+      src="/images/icons/icon-128.png"
+      alt=""
+      aria-hidden="true"
+      className={`${className} flex-none rounded-2xl`}
+    />
+  );
+}
+
+// ————— نصب PWA: دکمهٔ فوتر و منوی کاربر + راهنمای دستی iOS/Android —————
+
+/** رویداد نصب مرورگر (Chromium) — در lib.dom استاندارد نیست؛ حداقل لازم را تعریف می‌کنیم */
+interface InstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+const installState = {
+  prompt: null as InstallPromptEvent | null,
+  guideOpen: false,
+  tick: 0,
+};
+const installSubs = new Set<() => void>();
+
+function installEmit() {
+  installState.tick += 1;
+  for (const sub of installSubs) sub();
+}
+
+function installSubscribe(sub: () => void) {
+  installSubs.add(sub);
+  return () => {
+    installSubs.delete(sub);
+  };
+}
+
+function installSnapshot() {
+  return installState.tick;
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    installState.prompt = e as InstallPromptEvent;
+    installEmit();
+  });
+  window.addEventListener('appinstalled', () => {
+    installState.prompt = null;
+    installEmit();
+  });
+}
+
+function isStandaloneDisplay(): boolean {
+  try {
+    if (window.matchMedia('(display-mode: standalone)').matches) return true;
+  } catch {
+    /* مرورگرهای بدون matchMedia */
+  }
+  return (navigator as { standalone?: boolean }).standalone === true;
+}
+
+function isIOSDevice(): boolean {
+  const ua = navigator.userAgent;
+  if (/iPad|iPhone|iPod/.test(ua)) return true;
+  return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+}
+
+function isAndroidDevice(): boolean {
+  return /Android/.test(navigator.userAgent);
+}
+
+function openInstallGuide() {
+  installState.guideOpen = true;
+  installEmit();
+}
+
+function closeInstallGuide() {
+  installState.guideOpen = false;
+  installEmit();
+}
+
+/** دکمهٔ نصب: روی iOS و Android همیشه (راهنما/نصب)، روی دسکتاپ فقط وقتی مرورگر آماده باشد */
+function useInstall() {
+  useSyncExternalStore(installSubscribe, installSnapshot, installSnapshot);
+  const standalone = isStandaloneDisplay();
+  const visible =
+    !standalone && (installState.prompt !== null || isIOSDevice() || isAndroidDevice());
+  const runInstall = () => {
+    if (!isIOSDevice() && installState.prompt) {
+      const event = installState.prompt;
+      installState.prompt = null;
+      installEmit();
+      void event.prompt().catch(() => openInstallGuide());
+      return;
+    }
+    openInstallGuide();
+  };
+  return { visible, runInstall };
+}
+
+/** دکمهٔ «نصب نرم‌افزار» در فوتر — اگر مرورگر قابلیت نداشته باشد رندر نمی‌شود */
+function InstallButton({ className = '' }: { className?: string }) {
+  const { visible, runInstall } = useInstall();
+  if (!visible) return null;
+  return (
+    <button
+      type="button"
+      data-install-button
+      onClick={runInstall}
+      className={`glass-pill inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition hover:opacity-80 ${className}`}
+      style={{ color: 'var(--accent-2-ink)' }}
+    >
+      <span aria-hidden="true">⬇</span>
+      {t.install.button}
+    </button>
+  );
+}
+
+/** مودال راهنمای نصب (سافاری iOS و حالت دستی اندروید/دسکتاپ) */
+function InstallGuide() {
+  useSyncExternalStore(installSubscribe, installSnapshot, installSnapshot);
+  const open = installState.guideOpen;
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeInstallGuide();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+  if (!open) return null;
+  const ios = isIOSDevice();
+  const steps = ios
+    ? [t.install.ios1, t.install.ios2, t.install.ios3]
+    : [t.install.android1, t.install.android2, t.install.android3];
+  return (
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="install-guide-title"
+    >
+      <button
+        type="button"
+        aria-label={t.common.cancel}
+        className="absolute inset-0 cursor-default bg-black/60 backdrop-blur-sm"
+        onClick={closeInstallGuide}
       />
-      <path d="M10 11 L24 39 L38 11 L31.5 11 L24 27.5 L16.5 11 Z" fill={`url(#${gradId})`} />
-    </svg>
+      <div className="glass relative w-full max-w-sm rounded-3xl p-6">
+        <h2 id="install-guide-title" className="text-lg font-bold">
+          {t.install.guideTitle}
+        </h2>
+        <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>
+          {ios ? t.install.iosHint : t.install.androidHint}
+        </p>
+        <ol className="mt-4 space-y-3 text-sm">
+          {steps.map((step, i) => (
+            <li key={step} className="flex items-start gap-3">
+              <span
+                className="flex h-6 w-6 flex-none items-center justify-center rounded-full text-xs font-bold"
+                style={{
+                  background: 'color-mix(in srgb, var(--accent-2) 18%, transparent)',
+                  color: 'var(--accent-2-ink)',
+                  border: '1px solid color-mix(in srgb, var(--accent-2) 45%, transparent)',
+                }}
+              >
+                {toFaNumber(i + 1)}
+              </span>
+              <span>{step}</span>
+            </li>
+          ))}
+        </ol>
+        <button
+          type="button"
+          onClick={closeInstallGuide}
+          className="mt-6 w-full rounded-full px-4 py-2.5 text-sm font-bold text-white transition hover:opacity-90"
+          style={{ background: 'linear-gradient(135deg, var(--accent-2), var(--accent))' }}
+        >
+          {t.install.close}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -70,6 +229,7 @@ function UserMenuItems({
 }) {
   const itemCls =
     'glass-pill block rounded-full px-4 py-2 text-center text-sm font-bold transition hover:opacity-80';
+  const { visible: installVisible, runInstall } = useInstall();
   const go = () => onNavigate?.();
   return (
     <>
@@ -97,6 +257,11 @@ function UserMenuItems({
         <a href="/users" className={itemCls} onClick={go}>{t.menu.members}</a>
         {user.role === 'admin' ? (
           <a href="/settings" className={itemCls} onClick={go}>{t.menu.admin}</a>
+        ) : null}
+        {installVisible ? (
+          <button type="button" className={itemCls} onClick={runInstall}>
+            {t.install.menu}
+          </button>
         ) : null}
         <button
           type="button"
@@ -267,6 +432,7 @@ function Footer({ user }: { user: PublicUser | null }) {
             <p className="mt-4 text-sm" style={{ color: 'var(--muted)' }}>
               {t.footer.about}
             </p>
+            <InstallButton className="mt-5" />
           </div>
 
           <nav aria-label={t.footer.linksTitle}>
@@ -484,6 +650,7 @@ export default function App() {
         {content}
       </main>
       <Footer user={auth.user} />
+      <InstallGuide />
     </div>
   );
 }

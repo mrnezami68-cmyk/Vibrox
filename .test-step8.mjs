@@ -267,7 +267,9 @@ check('manifest dir rtl', 'rtl', manifest?.dir);
 for (const icon of [
   '/images/icons/icon-192.png',
   '/images/icons/icon-512.png',
-  '/images/icons/maskable-512.png',
+  '/images/icons/icon-maskable-192.png',
+  '/images/icons/icon-maskable-512.png',
+  '/images/icons/icon-32.png',
   '/images/icons/apple-touch-icon.png',
 ]) {
   const r = await api(icon, { origin: null, raw: true });
@@ -373,6 +375,71 @@ try {
   }
   check('offline shell mounted', 'true', mounted);
   await ctx.setOffline(false);
+
+  // ————— دکمهٔ نصب PWA با شبیه‌سازی iPad/Safari (راهنمای iOS) —————
+  {
+    const ipadCtx = await browser.newContext({
+      viewport: { width: 1100, height: 800 },
+      userAgent:
+        'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+    });
+    try {
+      const installEmail = `install${Date.now()}@example.com`;
+      await session(installEmail, 'Install1234!', 'نصب ۸', installEmail);
+      const ip = await ipadCtx.newPage();
+      await ip.goto(`${BASE}/login`, { waitUntil: 'networkidle' });
+      await ip.fill('input[type=email]', installEmail);
+      await ip.fill('input[type=password]', 'Install1234!');
+      await ip.click('button[type=submit]');
+      await ip.waitForTimeout(1500);
+
+      const btn = ip.locator('[data-install-button]');
+      await btn.first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => undefined);
+      check('install button visible on iOS', 'true', (await btn.count()) > 0);
+
+      if ((await btn.count()) > 0) {
+        await btn.first().click();
+        const dialog = ip.locator('[role="dialog"][aria-modal="true"]');
+        await dialog.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
+        check('install guide dialog opens', 'true', (await dialog.count()) > 0);
+        const stepCount = await ip
+          .locator('[role="dialog"]')
+          .getByText('افزودن به صفحه اصلی')
+          .count();
+        check('iOS guide step shown', 'true', stepCount > 0);
+        await ip.keyboard.press('Escape');
+        await ip.waitForTimeout(300);
+        check(
+          'guide closes with Escape',
+          '0',
+          String(await ip.locator('[role="dialog"][aria-modal="true"]').count()),
+        );
+      }
+
+      // آیتم «نصب» در منوی کاربر (عرض ۱۱۰۰ → منوی دسکتاپ فعال است)
+      const menuBtn = ip.locator('header button[aria-haspopup="menu"]');
+      check('user menu button present', 'true', (await menuBtn.count()) > 0);
+      if ((await menuBtn.count()) > 0) {
+        await menuBtn.first().click();
+        await ip.waitForTimeout(400);
+        const menuItem = await ip
+          .getByRole('menu')
+          .getByText('نصب روی این دستگاه')
+          .count();
+        check('install item in user menu', 'true', menuItem > 0);
+        await ip.keyboard.press('Escape');
+      }
+
+      // دکمه در فوتر داشبورد
+      await ip.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+      const footerBtn = await ip.locator('footer [data-install-button]').count();
+      check('footer install button', 'true', footerBtn > 0);
+    } catch (err) {
+      bad('install block', String(err).slice(0, 160));
+    } finally {
+      await ipadCtx.close();
+    }
+  }
 } catch (err) {
   bad('browser block', String(err).slice(0, 160));
 } finally {
